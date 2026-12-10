@@ -1,0 +1,1038 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>3rd Party Specialists Tool</title>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;700&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/exceljs/4.4.0/exceljs.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js"></script>
+<style>
+:root{color-scheme:dark;--bg:#0B0D12;--panel:#1A1E26;--pur:#5B2EFF;--pur2:#3A1C8F;--gold:#D4A017;--ink:#FFFFFF;--mute:#B8BEC9;--pos:#32D74B;--neg:#E53935;--line:#2c3240;--warn:#D4A017;
+box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+*{box-sizing:border-box}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+body{margin:0;background:radial-gradient(900px 420px at 15% -80px,rgba(91,46,255,.35),transparent 70%),radial-gradient(700px 360px at 100% 0,rgba(58,28,143,.4),transparent 70%),var(--bg);background-repeat:no-repeat;color:var(--ink);font:15px/1.55 'Space Grotesk',system-ui,sans-serif}
+main{max-width:1000px;margin:0 auto;padding:34px 16px 60px}
+header{margin-bottom:26px}
+h1{font-size:clamp(28px,5vw,42px);line-height:1.05;margin:0 0 8px;font-weight:700;letter-spacing:-.02em}
+h1 span{background:linear-gradient(90deg,#fff,#a58bff 60%,var(--gold));-webkit-background-clip:text;background-clip:text;color:transparent}
+h2{font-size:17px;margin:0 0 14px;font-weight:700}
+p.sub{margin:0;color:var(--mute);max-width:62ch}
+section{background:var(--panel);border:1px solid var(--line);border-top:2px solid var(--pur);border-radius:14px;padding:20px;margin-bottom:18px;box-shadow:0 10px 30px rgba(0,0,0,.35)}
+label{display:block;font-size:13px;color:var(--mute);margin-bottom:5px}
+input,select,textarea{width:100%;font:inherit;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:9px 11px}
+input::placeholder,textarea::placeholder{color:#7d8594}
+input:focus-visible,select:focus-visible,textarea:focus-visible,button:focus-visible,.drop:focus-visible{outline:2px solid var(--gold);outline-offset:1px}
+textarea{min-height:92px;resize:vertical}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px}
+.drop{border:2px dashed var(--pur2);border-radius:12px;padding:30px 16px;text-align:center;color:var(--mute);cursor:pointer;background:linear-gradient(180deg,rgba(91,46,255,.08),transparent);transition:border-color .2s,background .2s}
+.drop:hover,.drop.on{border-color:var(--pur);background:rgba(91,46,255,.18)}
+.drop b{display:block;color:var(--ink);font-size:17px;margin-bottom:2px}
+.file{display:grid;grid-template-columns:1fr minmax(190px,270px) auto;gap:10px;align-items:center;padding:10px 0;border-top:1px solid var(--line)}
+.file span.n{overflow-wrap:anywhere;font-size:14px}
+button{font:inherit;cursor:pointer;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--mute);padding:8px 14px}
+button:hover{color:var(--ink);border-color:var(--pur)}
+button.go{background:var(--gold);color:#0B0D12;border-color:var(--gold);font-weight:700;padding:12px 26px;font-size:16px;box-shadow:0 0 22px rgba(212,160,23,.35)}
+button.go:hover{color:#0B0D12;filter:brightness(1.1)}
+.verdict{display:grid;grid-template-columns:200px 1fr;gap:18px;align-items:center;padding:16px;border-radius:12px;border:1px solid var(--line);background:var(--bg)}
+.verdict b{font-size:26px;display:block;line-height:1.1}
+.v-low b{color:var(--pos)}.v-mid b{color:var(--gold)}.v-high b{color:var(--neg)}
+.verdict p{margin:6px 0 0;color:var(--mute)}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px;margin:16px 0}
+.kpi{background:var(--bg);border:1px solid var(--line);border-left:3px solid var(--pur);border-radius:10px;padding:10px 12px}
+.kpi small{color:var(--mute);display:block;font-size:12px}
+.kpi strong{font-size:20px;font-variant-numeric:tabular-nums}
+.pos{color:var(--pos)}.neg{color:var(--neg)}
+ul.fl{list-style:none;margin:0;padding:0}
+ul.fl li{padding:8px 12px;border-left:4px solid var(--line);margin-bottom:7px;background:var(--bg);border-radius:0 8px 8px 0}
+li.s0{border-color:var(--pos)}li.s1{border-color:var(--gold)}li.s2,li.s3{border-color:var(--neg)}
+.chart{overflow-x:auto;margin:6px 0 14px}
+.chart svg{display:block;min-width:100%}
+.legend{font-size:12px;color:var(--mute);display:flex;gap:16px;flex-wrap:wrap}
+.hide{display:none}
+.err{color:var(--neg);font-size:13px;margin-top:8px}
+@media(max-width:640px){.file{grid-template-columns:1fr}.verdict{grid-template-columns:1fr;justify-items:center;text-align:center}}
+
+.t2 .verdict,.t3 .verdict{grid-template-columns:1fr}
+.chips{display:grid;gap:8px;margin:12px 0}
+.t2 .chips{grid-template-columns:repeat(auto-fit,minmax(200px,1fr))}
+.t3 .chips{grid-template-columns:repeat(auto-fit,minmax(150px,1fr))}
+.chip{background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:8px 10px;font-size:13px;overflow-wrap:anywhere}
+.chip small{display:block;color:var(--mute)}.t3 .chip b{font-size:20px}
+table.t{width:100%;border-collapse:collapse;font-size:14px;min-width:560px}
+table.t th{color:var(--mute);text-align:left;padding:8px;border-bottom:1px solid var(--line)}
+table.t td{padding:8px;border-bottom:1px solid var(--line);font-variant-numeric:tabular-nums}
+tr.disp td{background:rgba(212,160,23,.22)}tr.hit td{background:rgba(50,215,75,.14)}
+.row{display:flex;gap:10px;flex-wrap:wrap;margin-top:12px;align-items:center}
+.ck{display:flex;gap:8px;align-items:center;color:var(--mute);font-size:14px;margin-top:10px}.ck input{width:auto}
+table.bk{border-collapse:collapse;font-size:13px;min-width:1500px;color:#000;background:#fff}
+table.bk th{background:#83E491;color:#000;border:2px solid #000;padding:6px 8px;text-align:center;white-space:pre-line;font-weight:700}
+table.bk td{border:1px solid #000;padding:4px 6px;text-align:center;color:#000;white-space:nowrap}
+table.bk td.b1{background:#D9F2D0;font-weight:700}
+table.bk .x{min-width:0;background:#fff;color:#c00;border:1px solid #c00;border-radius:6px;padding:2px 9px;font-weight:700;cursor:pointer}
+table.bk .x:hover{background:#c00;color:#fff}
+.warn button{padding:3px 10px;font-size:13px;margin-left:6px}
+table.bk input{background:#fff;color:#000;border:1px solid #9aa;padding:3px 6px;text-align:center;min-width:130px}
+.bm{display:flex;gap:10px;align-items:center;margin-top:8px}.bm span{flex:1;overflow-wrap:anywhere}.bm select{width:150px}
+.warn{color:var(--gold);font-size:13px;margin-top:6px}
+.tabs{display:flex;gap:6px;flex-wrap:wrap;margin:0 0 22px;border-bottom:1px solid var(--line)}
+.tab{background:none;border:0;border-bottom:3px solid transparent;border-radius:0;color:var(--mute);padding:10px 14px;font-weight:700;font-size:15px}
+.tab:hover{color:var(--ink);border-color:transparent;border-bottom-color:var(--pur)}
+.tab[aria-selected="true"]{color:var(--ink);border-bottom-color:var(--gold)}
+.panel[hidden]{display:none}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:16px;margin-bottom:18px}
+.card{background:var(--panel);border:1px solid var(--line);border-top:3px solid var(--pur);border-radius:14px;padding:20px;display:flex;flex-direction:column;gap:10px;box-shadow:0 10px 30px rgba(0,0,0,.35);transition:transform .15s,border-color .15s}
+.card:hover{transform:translateY(-3px);border-color:var(--pur)}
+@media (prefers-reduced-motion:reduce){.card{transition:none}.card:hover{transform:none}}
+.card .ic{width:46px;height:46px;border-radius:12px;background:linear-gradient(135deg,var(--pur),var(--pur2));display:grid;place-items:center;font-size:22px}
+.card h3{margin:0;font-size:18px}
+.card p{margin:0;color:var(--mute);flex:1}
+.card .cnt{font-size:13px;color:var(--mute)}.card .cnt b{color:var(--gold);font-size:20px;margin-right:4px}
+.card button{align-self:flex-start}
+.act{list-style:none;margin:0;padding:0}
+.act li{display:flex;gap:12px;align-items:center;padding:10px 0;border-top:1px solid var(--line);flex-wrap:wrap}
+.act li:first-child{border-top:0}
+.act .tg{font-size:12px;font-weight:700;padding:3px 9px;border-radius:99px;background:rgba(91,46,255,.25);color:#cfc4ff;white-space:nowrap}
+.act .tx{flex:1;overflow-wrap:anywhere}.act .tm{color:var(--mute);font-size:13px;white-space:nowrap}
+.empty{color:var(--mute)}
+
+.panel>.sub{margin-bottom:18px}
+</style>
+</head>
+<body>
+<main>
+<header>
+<h1><span>3rd Party Specialists Tool</span></h1>
+</header>
+<div class="tabs" role="tablist" aria-label="Tools">
+<button class="tab" role="tab" data-t="home" id="tab-home" aria-controls="tool-home">Dashboard</button>
+<button class="tab" role="tab" data-t="t1" id="tab-t1" aria-controls="tool-t1">Player Activity Review</button>
+<button class="tab" role="tab" data-t="t2" id="tab-t2" aria-controls="tool-t2">Casino Case Review</button>
+<button class="tab" role="tab" data-t="t3" id="tab-t3" aria-controls="tool-t3">Open Sessions Report</button>
+</div>
+<div class="panel home" id="tool-home" role="tabpanel" aria-labelledby="tab-home">
+<p class="sub" id="home-date"></p>
+<div class="kpis" id="home-stats"></div>
+<div class="cards" id="home-cards"></div>
+<section><h2>Recent activity</h2><ul class="act" id="home-log"></ul>
+<div class="row"><button type="button" id="home-clear">Clear history</button><span class="sub" style="margin:0;font-size:13px">History stays in this browser only.</span></div></section>
+</div>
+<div class="panel t1" id="tool-t1" role="tabpanel" aria-labelledby="tab-t1" hidden><p class="sub">Upload the reports, add the context, and get a risk call in seconds. Everything runs in your browser; no file leaves your device.</p>
+
+<section>
+<h2>1. Documents</h2>
+<div class="drop" id="t1-drop" tabindex="0" role="button" aria-label="Upload files"><b>Drop files here</b>or click to browse (.csv, .xlsx, screenshots)</div>
+<input type="file" id="t1-fi" multiple accept=".csv,.xlsx,.xls,image/*" class="hide">
+<div id="t1-files"></div>
+<div class="err" id="t1-ferr"></div>
+</section>
+
+<section>
+<h2>2. Case context</h2>
+<div class="grid">
+<div><label for="t1-cid">Customer ID</label><input id="t1-cid" placeholder="B50914"></div>
+<div><label for="t1-prod">Product</label><input id="t1-prod" value="Deluxe Casino"></div>
+<div><label for="t1-mb">Expected max bet ($)</label><input id="t1-mb" type="number" min="0" step="any" value="20"></div>
+<div><label for="t1-mw">Total won, manual ($)</label><input id="t1-mw" type="number" min="0" step="any" placeholder="Optional"></div>
+<div><label for="t1-ml">Total lost, manual ($)</label><input id="t1-ml" type="number" min="0" step="any" placeholder="Optional"></div>
+</div>
+<div style="margin-top:12px"><label for="t1-notes">Situation summary</label>
+<textarea id="t1-notes" placeholder="e.g. The customer played $8 to $20 rounds, triggered free spins and had very good winnings..."></textarea></div>
+<p class="sub" style="margin:10px 0 16px">With a provider report, totals are calculated automatically. Manual fields are used only when there is no report.</p>
+<button class="go" id="t1-run">Analyze activity</button>
+</section>
+
+<div id="t1-out" class="hide"></div>
+</div>
+<div class="panel t2" id="tool-t2" role="tabpanel" aria-labelledby="tab-t2" hidden><p class="sub">Paste the customer form, add the admin export, and get a verdict, a customer-friendly spreadsheet and a ready-to-send email. Everything runs in your browser.</p>
+
+<section>
+<h2>1. Customer form</h2>
+<label for="t2-form">Paste the completed form exactly as received</label>
+<textarea id="t2-form" style="min-height:220px"></textarea>
+<div style="margin-top:12px"><label for="t2-notes">Short description of the problem (optional)</label>
+<textarea id="t2-notes"></textarea></div>
+</section>
+
+<section>
+<h2>2. Casino Team form</h2>
+<p class="sub" style="margin-bottom:14px">Internal. Fill in what you verified in the admin. The tool cross-checks it against the customer form and the export, and uses it to write the email.</p>
+<div class="grid">
+<div><label for="t2-tf-by">Reviewed by</label><input id="t2-tf-by"></div>
+<div><label for="t2-tf-gtype">Game type</label><select id="t2-tf-gtype"><option value="">Not specified</option><option>Roulette</option><option>Slots</option><option>Blackjack</option><option>Other table game</option><option>Other</option></select></div>
+<div><label for="t2-tf-vendor">Game provider</label><input id="t2-tf-vendor"></div>
+<div><label for="t2-tf-rid">Round ID (if different from the customer form)</label><input id="t2-tf-rid"></div>
+<div><label for="t2-tf-rstatus">Round status in admin</label><select id="t2-tf-rstatus"><option value="">Not specified</option><option>Completed</option><option>Open</option><option>Cancelled / voided</option><option>Not found</option></select></div>
+<div><label for="t2-tf-btype">Bet type</label><select id="t2-tf-btype"></select></div>
+<div><label for="t2-tf-sel">Numbers bet on (straight, split, street, corner, six line)</label><input id="t2-tf-sel"></div>
+<div><label for="t2-tf-bet">Verified bet amount ($)</label><input id="t2-tf-bet" type="number" min="0" step="any"></div>
+<div><label for="t2-tf-res">Winning result</label><input id="t2-tf-res"></div>
+<div><label for="t2-tf-paid">Amount paid per admin ($)</label><input id="t2-tf-paid" type="number" min="0" step="any"></div>
+<div><label for="t2-tf-exp">Expected payout ($)</label><input id="t2-tf-exp" type="number" min="0" step="any"></div>
+<div><label for="t2-tf-bbefore">Balance before the bet ($)</label><input id="t2-tf-bbefore" type="number" step="any"></div>
+<div><label for="t2-tf-bafter">Balance after the round ($)</label><input id="t2-tf-bafter" type="number" step="any"></div>
+<div><label for="t2-tf-disc">Discrepancy found</label><select id="t2-tf-disc"><option value="">Not specified</option><option>None found</option><option>Unpaid win</option><option>Underpaid</option><option>Overpaid</option><option>Round not completed</option><option>Technical / game issue</option><option>Bet not registered</option><option>Other</option></select></div>
+<div><label for="t2-tf-bonus">Bonus or promo involved</label><select id="t2-tf-bonus"><option value="">Not specified</option><option>No</option><option>Yes</option></select></div>
+<div><label for="t2-tf-decision">Decision</label><select id="t2-tf-decision"><option value="">Let the tool decide</option><option value="deny">No error: deny the claim</option><option value="credit">Error: credit the customer</option><option value="escalate">Escalate to provider / Casino Operations</option><option value="info">Request more information</option></select></div>
+<div><label for="t2-tf-credit">Amount to credit ($)</label><input id="t2-tf-credit" type="number" min="0" step="any"></div>
+</div>
+<div style="margin-top:12px"><label for="t2-tf-expl">Explanation for the customer (goes in the email)</label><textarea id="t2-tf-expl"></textarea></div>
+<div style="margin-top:12px"><label for="t2-tf-int">Internal notes (not in the email)</label><textarea id="t2-tf-int"></textarea></div>
+<div class="row"><button type="button" id="t2-tf-clear">Clear team form</button></div>
+</section>
+
+<section>
+<h2>3. Documents</h2>
+<div class="drop" id="t2-drop" tabindex="0" role="button" aria-label="Upload files"><b>Drop the admin export here</b>or click to browse (.csv, .xlsx, screenshots)</div>
+<input type="file" id="t2-fi" multiple accept=".csv,.xlsx,.xls,image/*" class="hide">
+<div id="t2-files"></div>
+<div class="err" id="t2-ferr"></div>
+<div class="grid" style="margin-top:16px">
+<div><label for="t2-pn">Number(s) the player bet on</label><input id="t2-pn"></div>
+<div><label for="t2-sign">Your name (email signature)</label><input id="t2-sign"></div>
+</div>
+<label class="ck"><input type="checkbox" id="t2-clean" checked> Show outcome as a plain number (13 instead of outcome:13)</label>
+<div style="margin-top:16px"><button class="go" id="t2-run">Analyze case</button></div>
+</section>
+
+<div id="t2-out" class="hide"></div>
+</div>
+<div class="panel t3" id="tool-t3" role="tabpanel" aria-labelledby="tab-t3" hidden><p class="sub">Upload the Rounds Report from the admin. Get the rows in your tracking Excel format, ready to copy or download, plus the email for the provider. Everything runs in your browser.</p>
+
+<section>
+<h2>1. Rounds Report</h2>
+<div class="drop" id="t3-drop" tabindex="0" role="button" aria-label="Upload files"><b>Drop the Rounds Report here</b>or click to browse (.csv, .xlsx). You can add one per casino.</div>
+<input type="file" id="t3-fi" multiple accept=".csv,.xlsx,.xls" class="hide">
+<div id="t3-files"></div>
+<div class="err" id="t3-ferr"></div>
+</section>
+
+<section>
+<h2>2. Report settings</h2>
+<div class="grid">
+<div><label for="t3-agent">Agent</label><input id="t3-agent"></div>
+<div><label for="t3-rdate">Report date</label><input id="t3-rdate" type="date"></div>
+<div><label for="t3-tz">Report time vs UTC (hours)</label><input id="t3-tz" type="number" step="1" value="-5"></div>
+</div>
+<label class="ck"><input type="checkbox" id="t3-strip" checked> Remove "(html5)" from game names in the Excel rows</label>
+<div id="t3-brands"></div>
+</section>
+
+<div id="t3-out" class="hide"></div>
+</div>
+</main>
+<script>
+(function(){
+const __root=document.getElementById('tool-t1');
+
+const $=s=>__root.querySelector(s);
+const p2=n=>String(n).padStart(2,'0');
+const money=n=>(n<0?'-':'')+'$'+Math.abs(n).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2});
+const num=v=>{if(typeof v==='number')return v;let s=String(v==null?'':v).trim();if(!s)return 0;const neg=/^\(.*\)$/.test(s)||s.startsWith('-');s=s.replace(/[^0-9.]/g,'');const n=parseFloat(s)||0;return neg?-n:n};
+const TYPES={provider:'Provider: Game Session Info',tr:'Transreporter',image:'Screenshot (read with OCR)',other:'Other (reference only)'};
+let files=[];
+
+/* ---------- carga de archivos ---------- */
+const drop=$('#t1-drop'),fi=$('#t1-fi');
+drop.onclick=()=>fi.click();
+drop.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();fi.click()}};
+drop.ondragover=e=>{e.preventDefault();drop.classList.add('on')};
+drop.ondragleave=()=>drop.classList.remove('on');
+drop.ondrop=e=>{e.preventDefault();drop.classList.remove('on');addFiles(e.dataTransfer.files)};
+fi.onchange=()=>{addFiles(fi.files);fi.value=''};
+
+async function addFiles(list){
+  $('#t1-ferr').textContent='';
+  for(const f of list){
+    const isCsv=/\.csv$/i.test(f.name);const o={name:f.name,type:'other',text:null,buf:null,blob:null};
+    try{
+      if(/^image\//.test(f.type)){o.blob=f;o.type='image'}
+      else if(isCsv){o.text=await f.text();o.type=/Rounds Count|Game Sessions/.test(o.text)?'provider':(/TranType|DocumentNumber/.test(o.text)?'tr':'other')}
+      else{o.buf=await f.arrayBuffer();const r=trRows(o);o.type=r.length?'tr':'other'}
+    }catch(e){$('#t1-ferr').textContent='Could not read '+f.name+'.'}
+    files.push(o);
+  }
+  renderFiles();
+}
+function renderFiles(){
+  const box=$('#t1-files');box.innerHTML='';
+  files.forEach((f,i)=>{
+    const d=document.createElement('div');d.className='file';
+    const n=document.createElement('span');n.className='n';n.textContent=f.name;
+    const s=document.createElement('select');s.setAttribute('aria-label','Document type for '+f.name);
+    for(const k in TYPES){const o=document.createElement('option');o.value=k;o.textContent=TYPES[k];if(k===f.type)o.selected=true;s.appendChild(o)}
+    s.onchange=()=>{f.type=s.value};
+    const b=document.createElement('button');b.textContent='Remove';b.onclick=()=>{files.splice(i,1);renderFiles()};
+    d.append(n,s,b);box.appendChild(d);
+  });
+}
+
+/* ---------- parsers ---------- */
+function trRows(f){
+  const wb=f.text!=null?XLSX.read(f.text,{type:'string'}):XLSX.read(f.buf,{type:'array'});
+  for(const sn of wb.SheetNames){const r=XLSX.utils.sheet_to_json(wb.Sheets[sn],{defval:''});if(r.length&&('TranType' in r[0]||'DocumentNumber' in r[0]))return r}
+  return [];
+}
+function parseProvider(text){
+  const L=text.split(/\r?\n/);const game=(L[0]||'').split(';')[0].replace(/^Game Sessions for\s*/,'').trim()||'Juego';
+  const hi=L.findIndex(l=>l.startsWith('#;'));if(hi<0)return[];
+  const H=L[hi].split(';');const out=[];
+  for(let i=hi+1;i<L.length;i++){
+    const c=L[i].split(';');if(!c[0]||c[0]==='Total')continue;
+    const r={};H.forEach((h,j)=>r[h]=c[j]);
+    const m=s=>{const x=/(\d+)\/(\d+)\/(\d+),?\s+(\d+):(\d+):(\d+)/.exec(s||'');return x?new Date(+x[3],+x[2]-1,+x[1],+x[4],+x[5],+x[6]):null};
+    out.push({game,start:m(r['Start Time']),end:m(r['End Time']),wag:num(r['Income']),pay:num(r['Payout']),rounds:num(r['Rounds Count']),jp:num(r['Jackpot Wins'])+num(r['External UNJ Win']),neg:num(r['Negative Bet']),sb:num(r['Start Balance']),eb:num(r['End Balance'])});
+  }
+  return out;
+}
+function parseTR(rows){
+  const days={},dep=[],pay=[];
+  rows.forEach(r=>{
+    const g=String(r.Group||''),cr=num(r.CreditAmount),db=num(r.DebitAmount),ds=String(r.TranDateTime||'');
+    if(!ds||!/\d{4}/.test(ds))return;
+    if(g==='Casino'){
+      const m=/(\d+)\/(\d+)\/(\d{4})/.exec(String(r.Description||''));
+      const day=m?m[3]+'-'+p2(m[1])+'-'+p2(m[2]):ds.slice(0,10);
+      days[day]=(days[day]||0)+cr-db;
+    }else if(/Deposit/.test(g)){
+      if(cr>0)dep.push({t:ds.slice(0,19),a:cr});
+      if(db>0)pay.push({t:ds.slice(0,19),a:db});
+    }
+  });
+  return{days,dep,pay};
+}
+
+/* ---------- análisis ---------- */
+let shotCache=null;
+async function claudeShots(sample,blobs){
+  const r=await sample.json('These screenshots show a casino table such as "Non-Posted Casino Plays" with columns Date, Bet Type (game), SystemID, Total Win, Total Loss. Extract every data row. Return ONLY a JSON array of objects with keys: date (string), game (string), system (string), totalWin (number), totalLoss (number). Use plain numbers without commas or currency symbols. Do not invent rows or values; skip anything you cannot read.',{images:blobs,modelTier:'default'});
+  return (Array.isArray(r)?r:(r&&r.rows)||[]).map(x=>({date:String(x.date||''),game:String(x.game||''),sys:String(x.system||''),win:num(x.totalWin),loss:num(x.totalLoss)}));
+}
+async function upscale(b){
+  try{const bm=await createImageBitmap(b);const c=document.createElement('canvas');c.width=bm.width*2;c.height=bm.height*2;const x=c.getContext('2d');x.imageSmoothingQuality='high';x.drawImage(bm,0,0,c.width,c.height);return await new Promise(r=>c.toBlob(r,'image/png'))}catch(e){return b}
+}
+function money2(t){const m=t.match(/^(.*?)[.,](\d{2})$/);if(!m)return NaN;return parseFloat((m[1].replace(/\D/g,'')||'0')+'.'+m[2])}
+function parseShotLine(l){
+  const d=l.match(/\d{1,2}\/\d{1,2}\/\d{4}/);if(!d)return null;
+  const rest=l.slice(l.indexOf(d[0])+d[0].length);
+  const toks=[...rest.matchAll(/\d[\d.,]*[.,]\d{2}(?!\d)/g)];
+  if(toks.length<2)return null;
+  const a=toks[toks.length-2],b=toks[toks.length-1];
+  const mid=rest.slice(0,a.index).replace(/\|/g,' ').replace(/\s+/g,' ').trim();
+  const si=mid.search(/(Deluxe|Treasure|Kingdom|Galaxy)/i);
+  return{date:d[0],game:(si>0?mid.slice(0,si):mid).trim(),sys:si>0?mid.slice(si).trim():'',win:money2(a[0]),loss:money2(b[0])};
+}
+async function ocrShots(blobs){
+  if(!window.Tesseract)throw new Error('The OCR library could not load. Check your connection or use the manual totals.');
+  const worker=await Tesseract.createWorker('eng'),rows=[];
+  try{for(const bl of blobs){const big=await upscale(bl);const r=await worker.recognize(big);r.data.text.split(/\r?\n/).forEach(l=>{const x=parseShotLine(l);if(x)rows.push(x)})}}
+  finally{await worker.terminate()}
+  return rows;
+}
+async function readShots(blobs){
+  let sample=null;
+  try{sample=window.claude&&await claude.use('sample');const lim=sample&&await sample.limits();if(!lim||!lim.images)sample=null}catch(e){sample=null}
+  if(sample)return{rows:await claudeShots(sample,blobs),method:'claude'};
+  return{rows:await ocrShots(blobs),method:'ocr'};
+}
+async function analyze(){
+  const notes=$('#t1-notes').value.trim(),cid=$('#t1-cid').value.trim()||'the customer',prod=$('#t1-prod').value.trim()||'the casino',maxBet=parseFloat($('#t1-mb').value)||20;
+  let sessions=[],tr=null;
+  files.forEach(f=>{
+    if(f.type==='provider'&&f.text!=null)sessions=sessions.concat(parseProvider(f.text));
+    if(f.type==='tr'){const t=parseTR(trRows(f));tr=tr?{days:Object.assign(tr.days,t.days),dep:tr.dep.concat(t.dep),pay:tr.pay.concat(t.pay)}:t}
+  });
+  sessions=sessions.filter(s=>s.start).sort((a,b)=>a.start-b.start);
+  const mw=parseFloat($('#t1-mw').value)||0,ml=parseFloat($('#t1-ml').value)||0;
+  let shots=[],shotErr='';
+  const imgs=files.filter(f=>f.type==='image'&&f.blob);
+  if(imgs.length){
+    const key=imgs.map(f=>f.name+f.blob.size).join('|');
+    if(!shotCache||shotCache.key!==key){try{const r=await readShots(imgs.map(f=>f.blob));shotCache={key,rows:r.rows,confirmed:r.method==='claude'}}catch(e){shotErr=e&&e.code==='not_granted'?'Screenshot reading was not allowed, so the screenshot was skipped.':(e&&e.message)||'Could not read the screenshot.'}}
+    if(shotCache&&shotCache.key===key){if(!shotCache.confirmed)return{pending:true};shots=shotCache.rows}
+  }
+  const shotWin=shots.reduce((a,b)=>a+b.win,0),shotLoss=shots.reduce((a,b)=>a+b.loss,0),shotNet=shotWin-shotLoss;
+  const T={wag:0,pay:0,rounds:0,jp:0,neg:0,secs:0};
+  sessions.forEach(s=>{T.wag+=s.wag;T.pay+=s.pay;T.rounds+=s.rounds;T.jp+=s.jp;T.neg+=s.neg;if(s.end)T.secs+=(s.end-s.start)/1000});
+  const hasProv=sessions.length>0;
+  let net=shots.length?shotNet:hasProv?T.pay-T.wag:mw-ml;
+  const avgBet=T.rounds?T.wag/T.rounds:0,rtp=T.wag?T.pay/T.wag*100:0,pace=T.rounds?T.secs/T.rounds:0;
+  const flags=[];let score=0;
+  const add=(pts,txt)=>{score+=pts;flags.push({pts,txt})};
+  if(!hasProv&&!tr&&!mw&&!ml&&!shots.length){return{error:shotErr||'Upload at least one report or enter the manual totals.'}}
+  if(shots.length)add(0,'Screenshot: '+shots.length+' game row(s), total win '+money(shotWin)+', total loss '+money(shotLoss)+', net '+money(shotNet)+'. Verify the extracted values against the image.');
+  if(shotErr&&(hasProv||tr||mw||ml))add(0,shotErr);
+  if(hasProv){
+    if(T.neg>0)add(3,'Negative bets detected ('+money(T.neg)+'). Needs provider review.');
+    else add(0,'No negative bets.');
+    if(avgBet>maxBet*1.05)add(2,'Average bet ('+money(avgBet)+') exceeds the expected max of '+money(maxBet)+'.');
+    else add(0,'Average bet of '+money(avgBet)+' over '+T.rounds.toLocaleString()+' rounds, within the expected limit of '+money(maxBet)+'.');
+    if(rtp>150)add(2,'Overall RTP of '+rtp.toFixed(1)+'%, far above normal.');
+    else if(rtp>120)add(1,'Overall RTP of '+rtp.toFixed(1)+'%, somewhat elevated.');
+    else add(0,'Overall RTP of '+rtp.toFixed(1)+'%, a reasonable range for this volume.');
+    const hot=sessions.filter(s=>s.wag>=1000&&s.pay/s.wag>1.5);
+    if(hot.length)add(rtp>120?1:0,hot.length+' session(s) with RTP above 150% (max '+Math.max(...hot.map(s=>s.pay/s.wag*100)).toFixed(0)+'%). '+(rtp>120?'Adds to an already high overall RTP.':'Consistent with bonus and free spins rounds, without lifting the overall RTP.'));
+    if(pace&&pace<3)add(2,'Pace of '+pace.toFixed(1)+' s per round, possible automation.');
+    else if(pace)add(0,'Pace of '+pace.toFixed(1)+' s per round, normal for manual play or autoplay.');
+    if(T.jp>0)add(0,'Jackpot prizes of '+money(T.jp)+' explain part of the win.');
+    else add(0,'No jackpot wins.');
+  }else add(0,'No provider report: the analysis uses the manual totals only.');
+  let hist=null,fund=0;
+  if(tr){
+    const d=Object.entries(tr.days).sort();const vals=d.map(x=>x[1]);
+    const maxW=Math.max(0,...vals),maxL=Math.min(0,...vals),tot=vals.reduce((a,b)=>a+b,0);
+    const dep=tr.dep.reduce((a,b)=>a+b.a,0),pay=tr.pay.reduce((a,b)=>a+b.a,0);
+    hist={d,maxW,maxL,tot,dep,pay,nd:tr.dep.length,avgDep:tr.dep.length?dep/tr.dep.length:0};
+    if(net>0){
+      if(maxW>0&&net>3*maxW)add(2,'Today\u2019s win ('+money(net)+') is more than 3x the biggest previous winning day ('+money(maxW)+').');
+      else if(maxW>0&&net>maxW)add(1,'Today\u2019s win exceeds the biggest previous winning day ('+money(maxW)+').');
+      else add(0,'Today\u2019s win is within his history (biggest previous winning day: '+money(maxW)+').');
+    }
+    if(hasProv){
+      const t0=new Date(sessions[0].start.getTime()-26*3600e3);
+      const rec=tr.dep.filter(x=>new Date(x.t.replace(' ','T'))>=t0);
+      fund=rec.reduce((a,b)=>a+b.a,0);
+      if(rec.length&&hist.avgDep&&fund>3*hist.avgDep*Math.max(rec.length,1)&&rec.length>3)add(1,'Recent deposits ('+rec.length+' totaling '+money(fund)+') are above his normal pattern.');
+      else add(0,'Recent deposits: '+rec.length+' totaling '+money(fund)+', in line with his average of '+money(hist.avgDep)+'.');
+    }
+    add(0,'History: deposits '+money(dep)+', withdrawals '+money(pay)+', casino result '+money(tot)+' over '+d.length+' active days.');
+  }
+  if(/bonus|promo|chargeback|vpn|multiple|duplic|fraud|abuse|bot|shared|compart/i.test(notes))add(1,'Your summary mentions a possible risk factor. Verify manually.');
+  const lvl=score>=4?'high':score>=2?'mid':'low';
+  const lab={low:'Low risk',mid:'Medium risk',high:'High risk'}[lvl];
+  const sorted=flags.slice().sort((a,b)=>b.pts-a.pts);
+  const concern=sorted.filter(f=>f.pts>0).map(f=>f.txt);
+  let msg='Hi David,\n\nWe reviewed '+cid+'\u2019s activity in '+prod+' using the provided reports.\n\n';
+  msg+='- Net '+(net>=0?'winnings':'losses')+' are '+money(Math.abs(net))+(shots.length?' across all games listed':'')+'.';
+  if(hasProv)msg+=' Wagered '+money(T.wag)+', paid out '+money(T.pay)+' ('+rtp.toFixed(1)+'% RTP) over '+T.rounds.toLocaleString()+' rounds, with an average bet of '+money(avgBet)+'.';
+  msg+='\n';
+  if(hist)msg+='- History: casino result of '+money(hist.tot)+', deposits averaging '+money(hist.avgDep)+', and a previous best day of '+money(hist.maxW)+'.\n';
+  if(hasProv&&T.jp===0)msg+='- No jackpot wins or negative bets were found.\n';
+  msg+='\n';
+  msg+=lvl==='low'?'Based on the amount won and everything we reviewed, the activity looks normal and we found nothing suspicious.':
+    'We found the following points to review: '+concern.join(' ')+' We recommend a closer review of this account.';
+  msg+='\n\nLet us know if you need anything else.';
+  return{shots,net,T,hasProv,rtp,avgBet,pace,flags:sorted,score,lvl,lab,sessions,hist,msg,notes,fund};
+}
+
+/* ---------- gráficas ---------- */
+function sessChart(S){
+  const W=Math.max(520,S.length*90+60),H=230,pt=26,pb=34,pl=50,mx=Math.max(...S.map(s=>Math.max(s.wag,s.pay)))*1.1||1;
+  const bw=Math.min(30,(W-pl)/S.length/2.6),y=v=>pt+(H-pt-pb)*(1-v/mx);
+  let g='';
+  for(let i=0;i<=4;i++){const v=mx*i/4;g+='<line x1="'+pl+'" x2="'+W+'" y1="'+y(v)+'" y2="'+y(v)+'" stroke="var(--line)"/><text x="'+(pl-6)+'" y="'+(y(v)+4)+'" text-anchor="end" font-size="11" fill="var(--mute)">'+(v>=1000?(v/1000).toFixed(0)+'k':v.toFixed(0))+'</text>'}
+  S.forEach((s,i)=>{const cx=pl+(W-pl)*(i+.5)/S.length,r=s.wag?s.pay/s.wag*100:0;
+    g+='<rect x="'+(cx-bw-1)+'" y="'+y(s.wag)+'" width="'+bw+'" height="'+(H-pb-y(s.wag))+'" fill="var(--pur)" opacity=".8"/>';
+    g+='<rect x="'+(cx+1)+'" y="'+y(s.pay)+'" width="'+bw+'" height="'+(H-pb-y(s.pay))+'" fill="'+(s.pay>=s.wag?'var(--pos)':'var(--neg)')+'"/>';
+    g+='<text x="'+cx+'" y="'+(Math.min(y(s.wag),y(s.pay))-6)+'" text-anchor="middle" font-size="11" fill="var(--ink)">'+r.toFixed(0)+'%</text>';
+    g+='<text x="'+cx+'" y="'+(H-pb+16)+'" text-anchor="middle" font-size="11" fill="var(--mute)">'+p2(s.start.getHours())+':'+p2(s.start.getMinutes())+'</text>'});
+  return '<svg viewBox="0 0 '+W+' '+H+'" width="'+W+'" height="'+H+'" role="img" aria-label="Wagered and paid out by session">'+g+'</svg>';
+}
+function dayChart(d,today){
+  const D=d.slice(-60).map(x=>({l:x[0].slice(5),v:x[1]}));if(today!=null)D.push({l:'Today',v:today,t:1});
+  const W=Math.max(520,D.length*22+60),H=210,pt=14,pb=34,pl=54;
+  const mx=Math.max(1,...D.map(x=>Math.abs(x.v)))*1.1,z=pt+(H-pt-pb)/2,k=(H-pt-pb)/2/mx,bw=Math.max(8,(W-pl)/D.length*.7);
+  let g='<line x1="'+pl+'" x2="'+W+'" y1="'+z+'" y2="'+z+'" stroke="var(--mute)"/>';
+  [mx,-mx].forEach(v=>{g+='<text x="'+(pl-6)+'" y="'+(z-v*k+4)+'" text-anchor="end" font-size="11" fill="var(--mute)">'+(v/1000).toFixed(1)+'k</text>'});
+  D.forEach((x,i)=>{const cx=pl+(W-pl)*(i+.5)/D.length,h=Math.abs(x.v)*k;
+    g+='<rect x="'+(cx-bw/2)+'" y="'+(x.v>=0?z-h:z)+'" width="'+bw+'" height="'+Math.max(1,h)+'" fill="'+(x.v>=0?'var(--pos)':'var(--neg)')+'"'+(x.t?' stroke="var(--gold)" stroke-width="2"':'')+'/>';
+    if(i%Math.ceil(D.length/14)===0||x.t)g+='<text x="'+cx+'" y="'+(H-pb+16)+'" text-anchor="middle" font-size="10" fill="var(--mute)">'+x.l+'</text>'});
+  return '<svg viewBox="0 0 '+W+' '+H+'" width="'+W+'" height="'+H+'" role="img" aria-label="Daily casino result">'+g+'</svg>';
+}
+
+/* ---------- render ---------- */
+function gauge(sc){
+  const cx=100,cy=100,r=78,pt=a=>[cx+r*Math.cos(Math.PI-a),cy-r*Math.sin(Math.PI-a)];
+  const arc=(a,b,c)=>{const A=pt(a),B=pt(b);return '<path d="M'+A[0]+' '+A[1]+' A'+r+' '+r+' 0 0 1 '+B[0]+' '+B[1]+'" stroke="'+c+'" stroke-width="14" fill="none" stroke-linecap="butt"/>'};
+  const f=Math.PI/3,ang=Math.min(sc,6)/6*Math.PI,n=pt(ang);
+  return '<svg viewBox="0 0 200 118" width="200" role="img" aria-label="Risk gauge, score '+sc+'">'+arc(0.02,f-.02,'#32D74B')+arc(f+.02,2*f-.02,'#D4A017')+arc(2*f+.02,Math.PI-.02,'#E53935')+'<line x1="'+cx+'" y1="'+cy+'" x2="'+(cx+(r-18)*(n[0]-cx)/r)+'" y2="'+(cy+(r-18)*(n[1]-cy)/r)+'" stroke="#fff" stroke-width="3" stroke-linecap="round"/><circle cx="'+cx+'" cy="'+cy+'" r="7" fill="#5B2EFF" stroke="#fff" stroke-width="2"/></svg>'}
+function esc(s){return String(s).replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]))}
+function qa(v){return esc(v).replace(/"/g,'&quot;')}
+function renderEditor(out){
+  const rows=shotCache.rows;
+  const tr=x=>'<tr data-r style="border-top:1px solid var(--line)">'+['date','game','sys'].map(k=>'<td style="padding:4px"><input value="'+qa(x[k])+'" aria-label="'+k+'"></td>').join('')+['win','loss'].map(k=>'<td style="padding:4px"><input value="'+(isNaN(x[k])?'':x[k])+'" inputmode="decimal" aria-label="'+k+'"></td>').join('')+'<td style="padding:4px"><button type="button" class="rm" aria-label="Remove row">\u2715</button></td></tr>';
+  out.innerHTML='<section><h2>Check the OCR values</h2><p class="sub" style="margin-bottom:12px">'+(rows.length?'OCR can misread digits. Compare against your screenshot and fix anything that is off.':'No rows were detected. Add them manually from your screenshot.')+'</p><div class="chart"><table id="et" style="width:100%;border-collapse:collapse;font-size:14px;min-width:620px"><tr style="color:var(--mute);text-align:left"><th>Date</th><th>Game</th><th>System</th><th>Total win</th><th>Total loss</th><th></th></tr>'+rows.map(tr).join('')+'</table></div><div style="display:flex;gap:10px;margin-top:12px;flex-wrap:wrap"><button type="button" id="addr">Add row</button><button type="button" class="go" id="conf">Confirm and analyze</button></div></section>';
+  const bind=()=>out.querySelectorAll('.rm').forEach(b=>b.onclick=()=>b.closest('tr').remove());bind();
+  $('#addr').onclick=()=>{$('#et').insertAdjacentHTML('beforeend',tr({date:'',game:'',sys:'',win:'',loss:''}));bind()};
+  $('#conf').onclick=()=>{
+    shotCache.rows=[...out.querySelectorAll('tr[data-r]')].map(r=>{const i=r.querySelectorAll('input');return{date:i[0].value,game:i[1].value,sys:i[2].value,win:num(i[3].value),loss:num(i[4].value)}}).filter(x=>x.game||x.win||x.loss);
+    shotCache.confirmed=true;$('#t1-run').click();
+  };
+  out.scrollIntoView({behavior:'smooth',block:'start'});
+}
+$('#t1-run').onclick=async()=>{
+  const btn=$('#t1-run');btn.disabled=true;btn.textContent='Analyzing\u2026';
+  let R;try{R=await analyze()}finally{btn.disabled=false;btn.textContent='Analyze activity'}
+  const out=$('#t1-out');out.classList.remove('hide');
+  if(R.pending){renderEditor(out);return}
+  if(R.error){out.innerHTML='<section><div class="err">'+esc(R.error)+'</div></section>';return}
+  const k=(l,v,c)=>'<div class="kpi"><small>'+l+'</small><strong class="'+(c||'')+'">'+v+'</strong></div>';
+  let h='<section><h2>3. Resolution</h2><div class="verdict v-'+R.lvl+'">'+gauge(R.score)+'<div><b>'+R.lab+'</b><p>'+(R.lvl==='low'?'No suspicious activity found in the data reviewed.':R.lvl==='mid'?'There are points worth reviewing before closing the case.':'Escalation and a thorough review are recommended.')+' Score: '+R.score+'.</p></div></div>';
+  h+='<div class="kpis">'+k('Customer net result',money(R.net),R.net>=0?'pos':'neg');
+  if(R.hasProv)h+=k('Wagered',money(R.T.wag))+k('Paid out',money(R.T.pay))+k('RTP',R.rtp.toFixed(1)+'%')+k('Rounds',R.T.rounds.toLocaleString())+k('Avg bet',money(R.avgBet));
+  if(R.hist)h+=k('Total deposits',money(R.hist.dep))+k('Total withdrawals',money(R.hist.pay))+k('Best previous day',money(R.hist.maxW),'pos');
+  h+='</div><h2>Findings</h2><ul class="fl">'+R.flags.map(f=>'<li class="s'+f.pts+'">'+esc(f.txt)+'</li>').join('')+'</ul>';
+  if(R.shots.length)h+='<h2 style="margin-top:18px">Read from screenshot</h2><div class="chart"><table style="width:100%;border-collapse:collapse;font-size:14px"><tr style="color:var(--mute);text-align:left"><th style="padding:6px">Date</th><th style="padding:6px">Game</th><th style="padding:6px">System</th><th style="padding:6px">Total win</th><th style="padding:6px">Total loss</th></tr>'+R.shots.map(x=>'<tr style="border-top:1px solid var(--line)"><td style="padding:6px">'+esc(x.date)+'</td><td style="padding:6px">'+esc(x.game)+'</td><td style="padding:6px">'+esc(x.sys)+'</td><td style="padding:6px">'+money(x.win)+'</td><td style="padding:6px">'+money(x.loss)+'</td></tr>').join('')+'</table></div>';
+  if(R.notes)h+='<p class="sub" style="margin-top:12px"><b>Your summary:</b> '+esc(R.notes)+'</p>';
+  h+='</section>';
+  if(R.hasProv||R.hist){
+    h+='<section><h2>Charts</h2>';
+    if(R.hasProv)h+='<label>By session: wagered (gray) vs paid out, with RTP</label><div class="chart">'+sessChart(R.sessions)+'</div><div class="legend"><span>Green bar: player won the session</span><span>Red bar: player lost</span></div>';
+    if(R.hist)h+='<label style="margin-top:14px">Customer daily casino result (last 60 days plus today)</label><div class="chart">'+dayChart(R.hist.d,R.hasProv?R.net:null)+'</div>';
+    h+='</section>';
+  }
+  h+='<section><h2>Ready-to-send reply</h2><textarea id="msg" style="min-height:230px"></textarea><div style="margin-top:10px"><button id="cp">Copiar mensaje</button> <span id="cpok" class="sub" style="margin:0 0 0 8px"></span></div></section>';
+  out.innerHTML=h;
+  $('#msg').value=R.msg;
+  $('#cp').onclick=async()=>{const t=$('#msg');try{await navigator.clipboard.writeText(t.value)}catch(e){t.select();document.execCommand('copy')}$('#cpok').textContent='Copied'};
+  out.scrollIntoView({behavior:'smooth',block:'start'});
+};
+
+})();
+(function(){
+const __root=document.getElementById('tool-t2');
+
+const $=s=>__root.querySelector(s);
+const esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const money=n=>(n<0?'-':'')+'$'+Math.abs(n).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2});
+const num=v=>{if(typeof v==='number')return v;const s=String(v==null?'':v).replace(/[^0-9.]/g,'');return parseFloat(s)||0};
+const TYPES={data:'Admin export (CSV / Excel)',image:'Screenshot (read with OCR)',other:'Other (reference only)'};
+let files=[],cur=null;
+
+/* ---------- files ---------- */
+const drop=$('#t2-drop'),fi=$('#t2-fi');
+drop.onclick=()=>fi.click();
+drop.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();fi.click()}};
+drop.ondragover=e=>{e.preventDefault();drop.classList.add('on')};
+drop.ondragleave=()=>drop.classList.remove('on');
+drop.ondrop=e=>{e.preventDefault();drop.classList.remove('on');addFiles(e.dataTransfer.files)};
+fi.onchange=()=>{addFiles(fi.files);fi.value=''};
+async function addFiles(list){
+  $('#t2-ferr').textContent='';
+  for(const f of list){
+    const o={name:f.name,type:'data',text:null,buf:null,blob:null};
+    try{
+      if(/^image\//.test(f.type)){o.blob=f;o.type='image'}
+      else if(/\.csv$/i.test(f.name))o.text=await f.text();
+      else o.buf=await f.arrayBuffer();
+    }catch(e){$('#t2-ferr').textContent='Could not read '+f.name+'.'}
+    files.push(o);
+  }
+  renderFiles();
+}
+function renderFiles(){
+  const box=$('#t2-files');box.innerHTML='';
+  files.forEach((f,i)=>{
+    const d=document.createElement('div');d.className='file';
+    const n=document.createElement('span');n.className='n';n.textContent=f.name;
+    const s=document.createElement('select');s.setAttribute('aria-label','Document type for '+f.name);
+    for(const k in TYPES){const o=document.createElement('option');o.value=k;o.textContent=TYPES[k];if(k===f.type)o.selected=true;s.appendChild(o)}
+    s.onchange=()=>{f.type=s.value};
+    const b=document.createElement('button');b.textContent='Remove';b.onclick=()=>{files.splice(i,1);renderFiles()};
+    d.append(n,s,b);box.appendChild(d);
+  });
+}
+$('#t2-pn').addEventListener('input',()=>{$('#t2-pn').dataset.manual='1'});
+
+/* ---------- parsing ---------- */
+function parseDT(s){
+  const m=/(\d{1,2})\/(\d{1,2})\/(\d{2,4})\D+(\d{1,2}):(\d{2})(?::\d{2})?\s*(AM|PM)?/i.exec(s||'');if(!m)return null;
+  let h=+m[4];if(m[6]){const pm=/pm/i.test(m[6]);if(pm&&h<12)h+=12;if(!pm&&h===12)h=0}
+  return new Date(m[3].length===2?2000+ +m[3]:+m[3],+m[1]-1,+m[2],h,+m[5]);
+}
+function fmtD(v){
+  if(v instanceof Date){const d=new Date(v.getTime()+30000);return (d.getMonth()+1)+'/'+d.getDate()+'/'+d.getFullYear()+' '+d.getHours()+':'+String(d.getMinutes()).padStart(2,'0')}
+  return String(v==null?'':v).trim();
+}
+function readSheet(f){
+  const wb=f.text!=null?XLSX.read(f.text,{type:'string',raw:true}):XLSX.read(f.buf,{type:'array',cellDates:true});
+  for(const sn of wb.SheetNames){const r=XLSX.utils.sheet_to_json(wb.Sheets[sn],{defval:'',raw:true});if(r.length)return r}
+  return [];
+}
+function normRows(rows){
+  const out=[];
+  rows.forEach(r=>{
+    const k=Object.keys(r),g=re=>{const x=k.find(c=>re.test(c));return x?r[x]:''};
+    const id=String(g(/round|bet id|hand/i)).trim();if(!/R?\d{6,}/.test(id))return;
+    const ds=fmtD(g(/date|time/i)),o=String(g(/outcome|result/i)),m=o.match(/\d+/);
+    out.push({ds,t:parseDT(ds),id,out:m?+m[0]:null,win:num(g(/win|payout/i)),ocr:false});
+  });
+  return out;
+}
+function parseRoundLine(l){
+  const id=l.match(/R\d{8,}/);if(!id)return null;
+  const d=l.match(/\d{1,2}\/\d{1,2}\/\d{4}\s+\d{1,2}:\d{2}/);
+  const after=l.slice(l.indexOf(id[0])+id[0].length);
+  const o=after.match(/(?:outcome\s*:?\s*)?(\d{1,2})\b/i);
+  const w=[...after.matchAll(/\$?\s?\d[\d.,]*[.,]\d{2}(?!\d)/g)].pop();
+  let win=0;if(w){const t=w[0].replace(/[^\d.,]/g,'');const m=t.match(/^(.*?)[.,](\d{2})$/);win=parseFloat((m[1].replace(/\D/g,'')||'0')+'.'+m[2])}
+  return{ds:d?d[0]:'',t:d?parseDT(d[0]):null,id:id[0],out:o?+o[1]:null,win,ocr:true};
+}
+async function upscale(b){
+  try{const bm=await createImageBitmap(b);const c=document.createElement('canvas');c.width=bm.width*2;c.height=bm.height*2;c.getContext('2d').drawImage(bm,0,0,c.width,c.height);return await new Promise(r=>c.toBlob(r,'image/png'))}catch(e){return b}
+}
+async function ocrRounds(blobs){
+  if(!window.Tesseract)throw new Error('The OCR library could not load. Check your connection or upload the CSV instead.');
+  const w=await Tesseract.createWorker('eng'),rows=[];
+  try{for(const b of blobs){const r=await w.recognize(await upscale(b));r.data.text.split(/\r?\n/).forEach(l=>{const x=parseRoundLine(l);if(x)rows.push(x)})}}finally{await w.terminate()}
+  return rows;
+}
+function parseForm(text){
+  const L=[['acct',/^account/i],['casino',/^casino name/i],['game',/^game name/i],['when',/^date and time/i],['device',/^device/i],['os',/^operating system/i],['browser',/^browser/i],['desc',/^description of the issue/i],['rid',/^casino round|^round\/?\s*bet|^round id|^hand id/i],['bet',/^bet amount/i],['missing',/^missing amount/i],['stopped',/^did you stop playing/i],['cookies',/^did you delete cookies/i],['other',/^did you try with a different/i],['incog',/^did you try using an incognito/i],['wifi',/^were you using wi/i],['shot',/^please share a screenshot/i]];
+  const Q={device:1,os:1,browser:1,stopped:1,cookies:1,other:1,incog:1};
+  const items=[];let cur=null;
+  text.split(/\r?\n/).forEach(l=>{
+    const t=l.replace(/^\s*\d{1,2}\s*[.)]\s*/,'').trim();if(!t)return;
+    const hit=L.find(x=>x[1].test(t));
+    if(hit){cur={k:hit[0],t};items.push(cur)}else if(cur)cur.t+=' '+t;
+  });
+  const v={};
+  items.forEach(it=>{
+    let val;
+    if(Q[it.k]){const i=it.t.lastIndexOf('?');val=(i<0?'':it.t.slice(i+1)).trim().replace(/^>>\s*/,'');if(val.startsWith('(')){const j=val.lastIndexOf(')');val=val.slice(j+1).trim()}}
+    else{const i=it.t.indexOf(':');val=i<0?'':it.t.slice(i+1).trim()}
+    if(v[it.k]==null)v[it.k]=val;
+  });
+  const acct=(v.acct||'').match(/[A-Z]\d{4,}/i);
+  const rid=((v.rid||'').match(/R\d{6,}/i)||text.match(/R\d{8,}/i)||[''])[0].toUpperCase();
+  return{raw:v,found:items.length,acct:acct?acct[0].toUpperCase():(v.acct||''),casino:v.casino||'',game:v.game||'',when:v.when||'',
+    device:[v.device,v.os,v.browser].filter(Boolean).join(' / '),desc:v.desc||'',rid,bet:num(v.bet),missing:num(v.missing),stopped:v.stopped||''};
+}
+function playedNumbers(desc){
+  const t=desc.replace(/\$\s?[\d,.]+/g,' ').replace(/\bR\d{6,}\b/gi,' ');
+  const s=[...t.matchAll(/(?<![\d.:])(\d{1,2})(?!\d|st\b|nd\b|rd\b|th\b|[.:]\d)/gi)].map(m=>+m[1]).filter(x=>x<=36);
+  return [...new Set(s)];
+}
+
+/* ---------- team form ---------- */
+const RED=[1,3,5,7,9,12,14,16,18,19,21,23,25,27,30,32,34,36];
+const rng=(a,b)=>Array.from({length:b-a+1},(_,i)=>a+i);
+const BT={
+ 'Straight up':{m:36,pick:1},'Split':{m:18,pick:1},'Street':{m:12,pick:1},'Corner':{m:9,pick:1},'Six line':{m:6,pick:1},
+ 'Red':{m:2,set:RED},'Black':{m:2,set:rng(1,36).filter(n=>!RED.includes(n))},'Odd':{m:2,set:rng(1,36).filter(n=>n%2===1)},'Even':{m:2,set:rng(1,36).filter(n=>n%2===0)},
+ 'Low (1-18)':{m:2,set:rng(1,18)},'High (19-36)':{m:2,set:rng(19,36)},
+ '1st dozen (1-12)':{m:3,set:rng(1,12)},'2nd dozen (13-24)':{m:3,set:rng(13,24)},'3rd dozen (25-36)':{m:3,set:rng(25,36)},
+ 'Column 1':{m:3,set:rng(1,36).filter(n=>n%3===1)},'Column 2':{m:3,set:rng(1,36).filter(n=>n%3===2)},'Column 3':{m:3,set:rng(1,36).filter(n=>n%3===0)}
+};
+const TK={by:'#t2-tf-by',gtype:'#t2-tf-gtype',vendor:'#t2-tf-vendor',rid:'#t2-tf-rid',rstatus:'#t2-tf-rstatus',btype:'#t2-tf-btype',sel:'#t2-tf-sel',bet:'#t2-tf-bet',res:'#t2-tf-res',paid:'#t2-tf-paid',exp:'#t2-tf-exp',bbefore:'#t2-tf-bbefore',bafter:'#t2-tf-bafter',disc:'#t2-tf-disc',bonus:'#t2-tf-bonus',decision:'#t2-tf-decision',credit:'#t2-tf-credit',expl:'#t2-tf-expl',internal:'#t2-tf-int'};
+(function(){const s=$(TK.btype);[['','Not specified / not roulette']].concat(Object.keys(BT).map(k=>[k,k])).forEach(x=>{const o=document.createElement('option');o.value=x[0];o.textContent=x[1];s.appendChild(o)})})();
+$('#t2-tf-clear').onclick=()=>{for(const k in TK)$(TK[k]).value=''};
+function readTeam(){
+  const t={};for(const k in TK)t[k]=$(TK[k]).value.trim();
+  ['bet','paid','exp','bbefore','bafter','credit'].forEach(k=>{const v=parseFloat(t[k]);t[k]=t[k]===''||isNaN(v)?null:v});
+  t.any=Object.keys(TK).some(k=>t[k]!==''&&t[k]!==null);
+  return t;
+}
+const DEC={deny:'No error: deny the claim',credit:'Error: credit the customer',escalate:'Escalate to provider / Casino Operations',info:'Request more information'};
+
+/* ---------- analysis ---------- */
+async function analyze(){
+  const formTxt=$('#t2-form').value,F=parseForm(formTxt),notes=$('#t2-notes').value.trim(),TM=readTeam();
+  if(!formTxt.trim()&&!TM.any)return{error:'Paste the customer form or fill in the Casino Team form first.'};
+  let rows=[];
+  files.filter(f=>f.type==='data').forEach(f=>{try{rows=rows.concat(normRows(readSheet(f)))}catch(e){}});
+  const imgs=files.filter(f=>f.type==='image'&&f.blob);
+  if(imgs.length){try{rows=rows.concat(await ocrRounds(imgs.map(f=>f.blob)))}catch(e){return{error:e.message}}}
+  const seen={};rows=rows.filter(r=>seen[r.id]?false:(seen[r.id]=1));
+  rows.sort((a,b)=>(a.t&&b.t)?a.t-b.t:0);
+  if(!rows.length)return{error:'No round data found. Upload the admin export (CSV or Excel) or a screenshot of it.'};
+  const rid=(TM.rid||F.rid||'').toUpperCase(),bt=BT[TM.btype]||null,bet=TM.bet!=null?TM.bet:(F.bet||null);
+  const pnEl=$('#t2-pn');let pn;
+  if(bt&&bt.pick)pn=TM.sel.split(/[,\s]+/).filter(Boolean).map(Number).filter(x=>!isNaN(x));
+  else if(bt)pn=[];
+  else if(pnEl.dataset.manual==='1'&&pnEl.value.trim())pn=pnEl.value.split(/[,\s]+/).filter(Boolean).map(Number).filter(x=>!isNaN(x));
+  else{pn=playedNumbers(F.desc+' '+notes);pnEl.value=pn.join(', ')}
+  const set=bt?(bt.pick?pn:bt.set):pn,inSet=o=>o!=null&&set.includes(o);
+  const disp=rows.find(r=>r.id===rid);
+  const outc=/\d+/.test(TM.res)?+TM.res.match(/\d+/)[0]:(disp?disp.out:null);
+  const paid=TM.paid!=null?TM.paid:(disp?disp.win:null);
+  const exp=TM.exp!=null?TM.exp:(bt&&bet&&outc!=null&&set.length?(inSet(outc)?bet*bt.m:0):null);
+  const gap=(exp!=null&&paid!=null)?Math.round((exp-paid)*100)/100:null;
+  const hits=(!bt||bt.pick)?rows.filter(r=>inSet(r.out)):[];
+  let auto;
+  if(rid&&!disp&&paid==null)auto='info';
+  else if(gap!=null)auto=Math.abs(gap)>0.009?'error':'ok';
+  else if(!set.length&&!bt)auto='info';
+  else auto=hits.some(r=>r.win===0)?'error':'ok';
+  const D=TM.decision,verdict=D==='deny'?'ok':D==='credit'?'credit':D==='escalate'?'escalate':D==='info'?'info':auto;
+  const flags=[];const add=(s,t)=>flags.push({s,t});
+  if(formTxt.trim()&&!F.found&&!F.rid)add(2,'Could not recognize any customer form fields. Paste the form with its field names, for example "Bet Amount: $20".');
+  else if(!rid)add(1,'No Round ID was found in the forms.');
+  if(D)add(0,'Decision set by the Casino Team: '+DEC[D]+'.');
+  if(rid&&!disp)add(TM.rstatus==='Not found'?1:2,'Round ID '+rid+' was not found in the export'+(TM.rstatus==='Not found'?' (the Casino Team also marked it as not found in admin).':'.'));
+  if(disp){
+    if(bt&&outc!=null)add(0,'Round '+rid+' ('+disp.ds+') resulted in '+outc+'. A '+TM.btype.toLowerCase()+(bt.pick&&pn.length?' on '+pn.join(' / '):'')+' '+(inSet(outc)?'wins':'does not win')+' on this number.');
+    else if(!bt&&pn.length&&!inSet(disp.out))add(0,'Round '+rid+' ('+disp.ds+') resulted in '+disp.out+', not '+pn.join(' / ')+'. No payout was due.');
+    else if(!bt&&pn.length&&disp.win>0)add(0,'Round '+rid+' came up '+disp.out+' and was paid '+money(disp.win)+'.');
+  }
+  if(exp!=null&&paid!=null)add(Math.abs(gap)>0.009?2:0,'Expected payout '+(bt&&bet&&TM.exp==null&&exp>0?money(bet)+' x '+bt.m+' = ':'')+money(exp)+(bt&&TM.exp==null?(exp>0?' (standard European paytable, stake included)':' (the bet does not win on '+outc+')'):'')+'. Paid: '+money(paid)+'. '+(Math.abs(gap)>0.009?(gap>0?'Shortfall of '+money(gap)+'.':'Overpaid by '+money(-gap)+'.'):'Matches.'));
+  if(set.length&&(!bt||bt.pick)){
+    hits.filter(r=>r.win>0).forEach(r=>add(0,'Round '+r.id+' ('+r.ds+'): '+r.out+' came up and '+money(r.win)+' was paid.'));
+    add(0,'Number(s) '+set.join(' / ')+' came up '+hits.length+' time(s) in the '+rows.length+' rounds in the export.');
+  }
+  /* cross-checks */
+  if(F.bet&&TM.bet!=null&&Math.abs(F.bet-TM.bet)>0.009)add(1,'The customer says the bet was '+money(F.bet)+', but the Casino Team verified '+money(TM.bet)+'. The email uses '+money(TM.bet)+'.');
+  if(TM.paid!=null&&disp&&Math.abs(TM.paid-disp.win)>0.009)add(1,'The paid amount in the team form ('+money(TM.paid)+') differs from the export ('+money(disp.win)+') for round '+rid+'.');
+  if(TM.res&&disp&&/\d+/.test(TM.res)&&+TM.res.match(/\d+/)[0]!==disp.out)add(1,'The winning result in the team form ('+TM.res+') differs from the export ('+disp.out+').');
+  if(F.missing&&gap!=null&&gap>0)add(Math.abs(F.missing-gap)>0.009?1:0,Math.abs(F.missing-gap)>0.009?'The customer claims '+money(F.missing)+' missing, but the shortfall in the data is '+money(gap)+'.':'The customer claim of '+money(F.missing)+' matches the shortfall in the data.');
+  if(TM.bbefore!=null&&TM.bafter!=null&&bet!=null&&paid!=null){const eb=Math.round((TM.bbefore-bet+paid)*100)/100;add(Math.abs(eb-TM.bafter)>0.009?1:0,Math.abs(eb-TM.bafter)>0.009?'Balance check: '+money(TM.bbefore)+' - '+money(bet)+' + '+money(paid)+' = '+money(eb)+', but the balance after the round is '+money(TM.bafter)+'.':'Balance check passed: '+money(TM.bbefore)+' - '+money(bet)+' + '+money(paid)+' = '+money(TM.bafter)+'.')}
+  if(TM.rstatus&&!/completed/i.test(TM.rstatus)&&TM.rstatus!=='Not found')add(1,'Round status in admin is "'+TM.rstatus+'", not completed. Check whether the round settled.');
+  if(TM.bonus==='Yes')add(1,'A bonus or promo is involved. Check wagering rules and bonus terms before replying.');
+  if(TM.disc&&TM.disc!=='None found'&&auto==='ok'&&D!=='credit'&&D!=='escalate')add(1,'The team marked the discrepancy as "'+TM.disc+'", but the numbers show no payout difference.');
+  if(D==='deny'&&auto==='error')add(2,'The decision is to deny the claim, but the data shows a payout difference. Review before sending.');
+  if(D==='credit'&&auto==='ok')add(1,'The decision is to credit, but the data shows no payout difference. Confirm the reason.');
+  if(D==='credit'&&TM.credit==null&&!(gap>0))add(1,'Add the amount to credit in the team form, or the email will show a placeholder.');
+  if(TM.bet==null&&F.bet&&(!bt||TM.btype==='Straight up')){
+    hits.filter(r=>r.win>0).forEach(r=>{const st=r.win/36;if(Math.abs(st-F.bet)>0.01)add(1,'Verify the stake: the '+money(r.win)+' paid in '+r.id+' equals a '+money(st)+' straight-up bet (35:1 plus stake), but the form says '+money(F.bet)+' per bet. With '+money(F.bet)+' on a single number the payout would be '+money(F.bet*36)+'. The export has no bet amounts, so enter the verified bet in the team form.')});
+  }
+  const amts=[...F.desc.matchAll(/\$\s?([\d,]+(?:\.\d+)?)/g)].map(m=>num(m[1]));
+  if(F.missing&&amts.length>1&&gap==null){const ex=Math.max(...amts),pd=hits.reduce((a,r)=>a+r.win,0);if(pd&&Math.abs(ex-pd-F.missing)>0.01)add(1,'The customer figures do not add up: '+money(ex)+' expected minus '+money(pd)+' paid is '+money(ex-pd)+', but the form lists '+money(F.missing)+' missing.')}
+  if(!bt&&/red|black|odd|even|dozen|column|split|corner|street|high|low/i.test(F.desc+' '+notes))add(1,'The description may mention a bet other than a single number. Pick the bet type in the team form so the tool can check it.');
+  if(disp&&disp.t){
+    const after=rows.filter(r=>r.t&&r.t>disp.t).length;
+    if(after&&/not|no/i.test(F.stopped))add(0,'The player kept playing: '+after+' more round(s) after the disputed one.');
+    const tm=/(\d{1,2})\/(\d{1,2})\/(\d{2,4})\D+(\d{1,2}):(\d{2})\s*(am|pm)?/i.exec(F.when);
+    if(tm){
+      const y=tm[3].length===2?2000+ +tm[3]:+tm[3];let hs=[+tm[4]];
+      if(tm[6])hs=[/pm/i.test(tm[6])?(+tm[4]%12)+12:(+tm[4]%12)];else if(+tm[4]<12)hs.push(+tm[4]+12);
+      const res=hs.map(h=>{const d=(disp.t-new Date(y,+tm[1]-1,+tm[2],h,+tm[5]))/60000,k=Math.round(d/60);return{k,r:Math.abs(d-60*k)}}).sort((a,b)=>((a.r>15)-(b.r>15))||(Math.abs(a.k)-Math.abs(b.k))||(a.r-b.r))[0];
+      if(res.r<=15)add(0,'Reported time ('+F.when+') lines up with round '+rid+(res.k?' once a '+Math.abs(res.k)+'-hour timezone difference is considered (admin '+(res.k>0?'ahead of':'behind')+' the customer)':'')+'.');
+      else add(1,'Reported time ('+F.when+') does not line up with round '+rid+' ('+disp.ds+'). Check the time and timezone.');
+    }
+  }
+  if(rows.some(r=>r.ocr))add(1,'Some rows were read with OCR. Compare the table below with the screenshot.');
+  flags.sort((a,b)=>b.s-a.s);
+  const r={F,TM,rows,pn,set,inSet,rid,bt,bet,outc,paid,exp,gap,disp,hits,verdict,auto,flags,notes};
+  r.email=buildEmail(r);return r;
+}
+
+/* ---------- email ---------- */
+function buildEmail(c){
+  const {F,TM,rows,pn,disp,hits,verdict,bt,bet,outc,paid,exp,gap,rid,inSet}=c,sign=$('#t2-sign').value.trim()||'[Your name]';
+  const day=((rows[0]&&rows[0].ds)||'').split(' ')[0].trim(),tm=x=>(x.ds.split(' ')[1]||''),game=F.game||'casino game';
+  const when=disp?' ('+tm(disp)+')':'',first=rows[0],last=rows[rows.length-1];
+  const intro='Hello,\n\nThank you for contacting us and for the details you provided about your '+game+(F.casino?' session at '+F.casino:' session')+(day?' on '+day:'')+'. We reviewed the round history for your account'+(rid?', including Round ID '+rid:'')+'. Times shown below are as recorded in our system.\n\n';
+  const sub='Subject: Review of your '+game+' activity'+(F.acct?' - Account '+F.acct:'')+(rid?' ('+rid+')':'')+'\n\n';
+  const end='\n\nBest regards,\n'+sign+'\nCustomer Support';
+  const betTxt=(bet?money(bet)+' ':'')+(bt?(bt.pick?TM.btype.toLowerCase()+' bet on '+pn.join(' / '):TM.btype.toLowerCase()+' bet'):(pn.length?'bet on '+pn.join(' / '):'bet'));
+  const expl=TM.expl?TM.expl+'\n\n':'';
+  if(verdict==='ok'){
+    let b='Here is what the records show:\n';
+    hits.filter(x=>x.win>0&&x.id!==rid).forEach(x=>b+='- Round '+x.id+' ('+tm(x)+'): number '+x.out+' came up and your winnings of '+money(x.win)+' were credited.\n');
+    if(disp&&outc!=null){
+      if(inSet(outc)&&(paid||0)>0)b+='- Round '+rid+when+': the winning number was '+outc+', which matches your '+betTxt+', and the payout of '+money(paid)+' was credited.\n';
+      else if(inSet(outc))b+='- Round '+rid+when+': the winning number was '+outc+'.\n';
+      else b+='- Round '+rid+when+': the winning number was '+outc+', so your '+betTxt+' did not win and there were no winnings to pay for that round.\n';
+    }
+    if(pn.length&&(!bt||bt.pick))b+='- Across the '+rows.length+' rounds recorded between '+tm(first)+' and '+tm(last)+', number '+pn.join(' / ')+' came up '+hits.length+' time'+(hits.length===1?'':'s')+'.\n';
+    b+='\nWe have attached a spreadsheet with the full round history so you can review each result.\n\n'+expl+'Based on this review, every round was processed correctly and winnings were paid according to the results. For this reason, we are unable to credit'+(F.missing?' the additional '+money(F.missing):' additional winnings')+'.\n\nIf you believe a different round is involved, please reply with the Round ID or a screenshot of the bet and we will gladly take another look.';
+    return sub+intro+b+end;
+  }
+  if(verdict==='credit'){
+    const amt=TM.credit!=null?TM.credit:(gap>0?gap:null),at=amt!=null?money(amt):'[amount]';
+    let b='During our review we confirmed that Round '+rid+when+(outc!=null?' resulted in '+outc+',':' was a winning round,')+' and that your '+betTxt+' should have paid '+(exp!=null?money(exp):'a higher amount')+(paid!=null?', but '+money(paid)+' was recorded':'')+'.\n\n'+expl;
+    b+='We have credited '+at+' to your account, so your balance should now reflect the correction. We apologize for the inconvenience and thank you for bringing this to our attention.';
+    return sub+intro+b+end;
+  }
+  if(verdict==='escalate'||verdict==='error'){
+    const u=gap!=null&&Math.abs(gap)>0.009?'Round '+rid+when:hits.filter(x=>x.win===0).map(x=>'Round '+x.id+' ('+tm(x)+')').join(', ')||'Round '+rid;
+    return sub+intro+'During our review we found a difference between the result and the payout recorded for '+u+'. We have escalated this to our Casino Operations team for a detailed check and will update you as soon as we have their findings.\n\n'+expl+'Thank you for your patience and for bringing this to our attention.'+end;
+  }
+  return sub+'Hello,\n\nThank you for contacting us about your '+game+' session. To complete our review, could you please reply with the Round ID of the bet in question, the approximate time it was placed and a screenshot of the bet and result, if available?\n\n'+expl+'Once we have this information we will review it right away.'+end;
+}
+
+/* ---------- excel ---------- */
+async function downloadXlsx(r){
+  const wb=new ExcelJS.Workbook(),ws=wb.addWorksheet('Round History'),clean=$('#t2-clean').checked;
+  ws.columns=[{header:'Date',key:'d',width:20},{header:'Round ID',key:'i',width:18},{header:'Outcome',key:'o',width:14},{header:'Winnings',key:'w',width:14},{header:'Note',key:'n',width:26}];
+  const hr=ws.getRow(1);hr.eachCell(c=>{c.font={bold:true,color:{argb:'FFFFFFFF'}};c.fill={type:'pattern',pattern:'solid',fgColor:{argb:'FF5B2EFF'}};c.alignment={horizontal:'center'}});
+  r.rows.forEach(x=>{
+    const isD=x.id===r.rid,isH=(!r.bt||r.bt.pick)&&r.inSet(x.out)&&x.win>0;
+    const row=ws.addRow({d:x.ds,i:x.id,o:clean?x.out:'outcome:'+x.out,w:x.win,n:isD?'Round in question':(isH?'Winning round (paid)':'')});
+    row.getCell('w').numFmt='$#,##0.00';row.getCell('o').alignment={horizontal:'center'};
+    if(isD||isH)row.eachCell(c=>{c.fill={type:'pattern',pattern:'solid',fgColor:{argb:isD?'FFFFE08A':'FFCFF5D6'}}});
+  });
+  ws.eachRow(row=>row.eachCell(c=>{c.border={top:{style:'thin',color:{argb:'FFCCCCCC'}},bottom:{style:'thin',color:{argb:'FFCCCCCC'}},left:{style:'thin',color:{argb:'FFCCCCCC'}},right:{style:'thin',color:{argb:'FFCCCCCC'}}}}));
+  ws.views=[{state:'frozen',ySplit:1}];
+  const buf=await wb.xlsx.writeBuffer(),a=document.createElement('a');
+  a.href=URL.createObjectURL(new Blob([buf],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'}));
+  a.download=(r.F.acct||'case')+'_round_history.xlsx';document.body.appendChild(a);a.click();a.remove();
+}
+
+/* ---------- render ---------- */
+$('#t2-run').onclick=async()=>{
+  const btn=$('#t2-run');btn.disabled=true;btn.textContent='Analyzing\u2026';
+  let R;try{R=await analyze()}catch(e){R={error:'Something went wrong: '+(e.message||e)}}finally{btn.disabled=false;btn.textContent='Analyze case'}
+  const out=$('#t2-out');out.classList.remove('hide');cur=R;
+  if(R.error){out.innerHTML='<section><div class="err">'+esc(R.error)+'</div></section>';return}
+  const V={ok:['v-low','No system error found','The recorded rounds match the results and payouts. A reply to the customer is ready below.'],
+    credit:['v-mid','Credit the customer','The Casino Team decided to credit the customer. Check the amount before sending the reply.'],
+    escalate:['v-high','Escalate','The Casino Team decided to escalate. A holding reply is ready below.'],
+    error:['v-high','Possible payout error','The data shows a difference between the expected and the recorded payout. Review before replying.'],
+    info:['v-mid','More information needed','The data is not enough to reach a conclusion yet.']}[R.verdict];
+  const F=R.F,TM=R.TM,chip=(l,v)=>'<div class="chip"><small>'+l+'</small>'+esc(v||'-')+'</div>';
+  const sel=R.bt?R.TM.btype+(R.bt.pick&&R.pn.length?' on '+R.pn.join(', '):''):R.pn.join(', ');
+  let h='<section><h2>4. Resolution</h2><div class="verdict '+V[0]+'"><div><b>'+V[1]+'</b><p>'+V[2]+'</p></div></div>';
+  h+='<div class="chips">'+chip('Account',F.acct)+chip('Casino / game',[F.casino,F.game].filter(Boolean).join(' / '))+chip('Reported time',F.when)+chip('Device',F.device)+chip('Round ID',R.rid)+chip('Customer bet / missing',(F.bet?money(F.bet):'-')+' / '+(F.missing?money(F.missing):'-'))+chip('Selection',sel)+chip('Verified bet',R.bet?money(R.bet):'')+chip('Expected / paid',(R.exp!=null?money(R.exp):'-')+' / '+(R.paid!=null?money(R.paid):'-'))+chip('Decision',TM.decision?DEC[TM.decision]:'Tool decides')+'</div>';
+  h+='<h2>Findings</h2><ul class="fl">'+R.flags.map(f=>'<li class="s'+f.s+'">'+esc(f.t)+'</li>').join('')+'</ul>';
+  if(TM.internal)h+='<p class="sub" style="margin-top:12px"><b>Internal notes:</b> '+esc(TM.internal)+'</p>';
+  h+='</section>';
+  h+='<section><h2>Round history</h2><div class="chart"><table class="t"><tr><th>Date</th><th>Round ID</th><th>Outcome</th><th>Winnings</th><th>Note</th></tr>'+R.rows.map(x=>{const d=x.id===R.rid,t=(!R.bt||R.bt.pick)&&R.inSet(x.out)&&x.win>0;return '<tr class="'+(d?'disp':t?'hit':'')+'"><td>'+esc(x.ds)+'</td><td>'+esc(x.id)+'</td><td>'+esc(x.out)+'</td><td>'+money(x.win)+'</td><td>'+(d?'Round in question':t?'Winning round (paid)':'')+'</td></tr>'}).join('')+'</table></div><div class="row"><button class="go" id="dx">Download Excel for the customer</button></div></section>';
+  h+='<section><h2>Ready-to-send email</h2><textarea id="em" style="min-height:380px"></textarea><div class="row"><button id="cp">Copy email</button><span id="cpok" class="sub" style="align-self:center"></span></div></section>';
+  out.innerHTML=h;$('#em').value=R.email;
+  $('#dx').onclick=()=>downloadXlsx(R);
+  $('#cp').onclick=async()=>{const t=$('#em');try{await navigator.clipboard.writeText(t.value)}catch(e){t.select();document.execCommand('copy')}$('#cpok').textContent='Copied'};
+  out.scrollIntoView({behavior:'smooth',block:'start'});
+};
+
+})();
+(function(){
+const __root=document.getElementById('tool-t3');
+
+const $=s=>__root.querySelector(s);
+const p2=n=>String(n).padStart(2,'0');
+const esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const CASINO={E:'Empire',Q:'Qora',V:'VIG'},ORDER=['E','Q','V'];
+const HEAD=['Agent','Report date','Casino','Open Session Date / Time','Account number','Round ID','Session / Event ID','Game Name','Amount','Credited Y/N \n(Add to the 500 Report)','Credited date','Session Status','CX Mssg','Session Closed on'];
+const WID=[14.7,23.6,11.3,32.3,22.4,43.9,19.3,35.4,13.3,16.1,18.6,24.1,30.6,19.1];
+let files=[],reports=[],S={recs:[],brands:[]},bmap={},removed=new Set();
+try{bmap=JSON.parse(localStorage.getItem('brandMap')||'{}')}catch(e){}
+const t0=new Date();$('#t3-rdate').value=t0.getFullYear()+'-'+p2(t0.getMonth()+1)+'-'+p2(t0.getDate());
+
+/* ---------- files ---------- */
+const drop=$('#t3-drop'),fi=$('#t3-fi');
+drop.onclick=()=>fi.click();
+drop.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();fi.click()}};
+drop.ondragover=e=>{e.preventDefault();drop.classList.add('on')};
+drop.ondragleave=()=>drop.classList.remove('on');
+drop.ondrop=e=>{e.preventDefault();drop.classList.remove('on');addFiles(e.dataTransfer.files)};
+fi.onchange=()=>{addFiles(fi.files);fi.value=''};
+async function addFiles(list){
+  $('#t3-ferr').textContent='';
+  for(const f of list){
+    try{
+      const wb=/\.csv$/i.test(f.name)?XLSX.read(await f.text(),{type:'string',raw:true}):XLSX.read(await f.arrayBuffer(),{type:'array',cellDates:true});
+      let rows=[];for(const sn of wb.SheetNames){rows=XLSX.utils.sheet_to_json(wb.Sheets[sn],{defval:'',raw:true});if(rows.length)break}
+      const recs=parseRounds(rows);
+      if(!recs.length)$('#t3-ferr').textContent='No rounds with the expected columns were found in '+f.name+'.';
+      else files.push({name:f.name,recs});
+    }catch(e){$('#t3-ferr').textContent='Could not read '+f.name+'.'}
+  }
+  renderFiles();render();
+}
+function renderFiles(){
+  const box=$('#t3-files');box.innerHTML='';
+  files.forEach((f,i)=>{
+    const d=document.createElement('div');d.className='file';d.style.gridTemplateColumns='1fr auto';
+    const n=document.createElement('span');n.className='n';n.textContent=f.name+' ('+f.recs.length+' rounds)';
+    const b=document.createElement('button');b.textContent='Remove';b.onclick=()=>{files.splice(i,1);renderFiles();render()};
+    d.append(n,b);box.appendChild(d);
+  });
+}
+['#t3-agent','#t3-rdate','#t3-tz','#t3-strip'].forEach(sel=>$(sel).addEventListener('input',()=>render()));
+
+/* ---------- parsing ---------- */
+function parseUTC(v){
+  if(v instanceof Date)return Date.UTC(v.getFullYear(),v.getMonth(),v.getDate(),v.getHours(),v.getMinutes(),Math.round(v.getSeconds()));
+  const m=/(\d{1,2})\/(\d{1,2})\/(\d{4})[,\s]+(\d{1,2}):(\d{2})(?::(\d{2}))?\s*(AM|PM)?/i.exec(String(v||''));if(!m)return null;
+  let h=+m[4];if(m[7]){const pm=/pm/i.test(m[7]);if(pm&&h<12)h+=12;if(!pm&&h===12)h=0}
+  return Date.UTC(+m[3],+m[1]-1,+m[2],h,+m[5],+(m[6]||0));
+}
+function parseRounds(rows){
+  const out=[];
+  rows.forEach(r=>{
+    const k=Object.keys(r),g=re=>{const x=k.find(c=>re.test(c.trim()));return x?r[x]:''};
+    const ext=String(g(/^externalroundid$/i)).trim(),rid=String(g(/^roundid$/i)).trim();
+    const player=String(g(/^playerid$/i)).trim();if(!player||!(ext||rid))return;
+    out.push({status:String(g(/^roundstatus$/i)).trim(),game:String(g(/^gamename$/i)).trim(),player,brand:String(g(/^brandname$/i)).trim()||'(no brand)',ms:parseUTC(g(/^roundstartdatetime$/i)),round:ext||rid});
+  });
+  return out;
+}
+const guess=b=>/qora/i.test(b)?'Q':/vig/i.test(b)?'V':'E';
+const codeOf=b=>bmap[b]||guess(b);
+const tzl=o=>'GMT'+(o<0?'-':'+')+Math.abs(o);
+function fmtLocal(ms,o){if(ms==null)return '';const d=new Date(ms+o*3600000);let h=d.getUTCHours();const ap=h>=12?'PM':'AM';h=h%12||12;
+  return p2(d.getUTCMonth()+1)+'/'+p2(d.getUTCDate())+'/'+d.getUTCFullYear()+' '+h+':'+p2(d.getUTCMinutes())+':'+p2(d.getUTCSeconds())+' '+ap+' '+tzl(o)}
+
+/* ---------- build ---------- */
+function build(){
+  const o=parseFloat($('#t3-tz').value);const off=isNaN(o)?-5:o;
+  let all=[];files.forEach(f=>all=all.concat(f.recs));
+  const brands=[...new Set(all.map(r=>r.brand))];
+  const total=all.length,open=all.filter(r=>/open/i.test(r.status));
+  const isHot=r=>/hotlines/i.test(r.game),isSanta=r=>/santa\s*gets\s*loaded\s*r95/i.test(r.game);
+  const hot=open.filter(isHot).length,santa=open.filter(isSanta).length,kept=open.filter(r=>!isHot(r)&&!isSanta(r));
+  const seen={},recs=[];let dup=0;
+  const dd=[];
+  kept.forEach(r=>{if(seen[r.round]){dup++;return}seen[r.round]=1;recs.push(r)});
+  const gone=recs.filter(r=>removed.has(r.round)).length;
+  for(let k=recs.length-1;k>=0;k--)if(removed.has(recs[k].round))recs.splice(k,1);
+  recs.sort((a,b)=>(b.ms||0)-(a.ms||0));
+  const keep=S.recs.reduce((m,r)=>(m[r.round]=r,m),{});
+  const out=recs.map(r=>{const code=codeOf(r.brand),old=keep[r.round];return{round:r.round,code,dt:fmtLocal(r.ms,off),ms:r.ms,game:r.game,player:r.player,acct:old&&old.code===code?old.acct:(code==='E'?r.player:'____ / '+r.player),sid:old?old.sid:''}});
+  return{recs:out,brands,total,open:open.length,dup,hot,santa,gone,off};
+}
+function groups(){
+  const strip=$('#t3-strip').checked;
+  const rows=[];
+  ORDER.forEach(c=>{
+    const g=S.recs.filter(r=>r.code===c);
+    if(g.length)g.forEach(r=>rows.push({code:c,dt:r.dt,acct:r.acct,round:r.round,sid:r.sid,game:strip?r.game.replace(/\s*\(html5\)\s*$/i,''):r.game,status:'Open session'}));
+    else rows.push({code:c,dt:'No Open session '+CASINO[c],noOpen:true});
+  });
+  return rows;
+}
+function rdateParts(){const m=/(\d{4})-(\d{2})-(\d{2})/.exec($('#t3-rdate').value);return m?{y:+m[1],m:+m[2],d:+m[3]}:null}
+function cells(rows){
+  const rd=rdateParts(),ds=rd?p2(rd.m)+'/'+p2(rd.d)+'/'+rd.y:'',ag=$('#t3-agent').value.trim();
+  return rows.map((r,i)=>[i===0?ag:'',i===0?ds:'',r.code,r.dt||'',r.acct||'',r.round||'',r.sid||'',r.game||'',r.noOpen?'':'','','',r.status||'','','']);
+}
+
+/* ---------- copy / excel ---------- */
+const ST='font-family:\'Aptos Narrow\',Calibri,Arial,sans-serif;font-size:12pt;color:#000;text-align:center;vertical-align:middle;border:1px solid #000;';
+function tableHTML(rows){
+  const C=cells(rows);
+  let h='<table style="border-collapse:collapse">';
+  C.forEach(r=>{h+='<tr>'+r.map((v,j)=>{
+    let s=ST;if(j===1&&v)s+='background:#D9F2D0;font-weight:bold;';
+    if([3,4,5].includes(j))s+='mso-number-format:\'\\@\';';
+    return '<td style="'+s+'">'+esc(v)+'</td>'}).join('')+'</tr>'});
+  return h+'</table>';
+}
+async function copyRich(html,text){
+  try{await navigator.clipboard.write([new ClipboardItem({'text/html':new Blob([html],{type:'text/html'}),'text/plain':new Blob([text],{type:'text/plain'})})]);return true}catch(e){}
+  const div=document.createElement('div');div.style.cssText='position:fixed;left:-9999px;top:0;background:#fff;color:#000';div.innerHTML=html;document.body.appendChild(div);
+  const rg=document.createRange();rg.selectNodeContents(div);const s=getSelection();s.removeAllRanges();s.addRange(rg);
+  let ok=false;try{ok=document.execCommand('copy')}catch(e){}s.removeAllRanges();div.remove();return ok;
+}
+async function downloadXlsx(){
+  const rows=groups(),C=cells(rows),wb=new ExcelJS.Workbook(),ws=wb.addWorksheet('Qora.VIG.Empire Open sessions');
+  ws.columns=WID.map((w,i)=>({header:HEAD[i],width:w}));
+  const thin={style:'thin',color:{argb:'FF000000'}},med={style:'medium',color:{argb:'FF000000'}};
+  const hr=ws.getRow(1);hr.height=54.75;
+  hr.eachCell(c=>{c.font={name:'Aptos Narrow',size:14,bold:true,color:{argb:'FF000000'}};c.fill={type:'pattern',pattern:'solid',fgColor:{argb:'FF83E491'}};c.alignment={horizontal:'center',vertical:'middle',wrapText:true};c.border={top:med,bottom:med,left:med,right:med}});
+  const rd=rdateParts();
+  C.forEach((r,i)=>{
+    const row=ws.addRow(r);
+    row.eachCell({includeEmpty:true},(c,j)=>{c.font={name:'Aptos Narrow',size:12,bold:j===2&&i===0};c.alignment={horizontal:'center',vertical:'middle'};c.border={top:thin,bottom:thin,left:thin,right:thin}});
+    if(i===0&&rd){const c=row.getCell(2);c.value=new Date(Date.UTC(rd.y,rd.m-1,rd.d));c.numFmt='mm-dd-yy';c.fill={type:'pattern',pattern:'solid',fgColor:{argb:'FFD9F2D0'}};c.font={name:'Aptos Narrow',size:12,bold:true}}
+    const sid=row.getCell(7);if(sid.value&&/^\d+$/.test(String(sid.value)))sid.value=Number(sid.value);
+    row.getCell(9).numFmt='"$"#,##0.00';row.getCell(11).numFmt='mm-dd-yy';
+  });
+  ws.views=[{state:'frozen',ySplit:1}];
+  const buf=await wb.xlsx.writeBuffer(),a=document.createElement('a');
+  a.href=URL.createObjectURL(new Blob([buf],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'}));
+  a.download='open_sessions_'+(rd?rd.y+'-'+p2(rd.m)+'-'+p2(rd.d):'report')+'.xlsx';document.body.appendChild(a);a.click();a.remove();
+}
+
+/* ---------- email ---------- */
+function emailText(){
+  const ag=$('#t3-agent').value.trim(),rd=rdateParts();
+  const list=S.recs.slice();
+  if(!list.length)return 'There are no open sessions to report.';
+  const days=[...new Set(list.map(r=>r.dt.slice(0,10)))];
+  let when='';
+  if(rd&&days.length===1){const t=Date.UTC(rd.y,rd.m-1,rd.d),dd=new Date(t-86400000),f=x=>p2(x.getUTCMonth()+1)+'/'+p2(x.getUTCDate())+'/'+x.getUTCFullYear();
+    if(days[0]===f(new Date(t)))when=' from today';else if(days[0]===f(dd))when=' from yesterday';else when=' from '+days[0]}
+  else if(days.length>1)when=' from '+days.join(', ');
+  let t='Hi team,\n\nWe hope this email finds you well.\n\nWe have identified several game sessions'+when+' that remain open and would appreciate your assistance in reviewing and closing them.\n\nPlease find the relevant session details below:\n\n';
+  ORDER.forEach(c=>list.filter(r=>r.code===c).forEach(r=>{
+    t+='Account Number: '+r.acct+'\nRound ID: '+r.round+'\nDate & Time: '+r.dt+'\nGame: '+r.game+'\nSession ID: '+r.sid+'\n\n'}));
+  t+='Thank you in advance for your help.'+(ag?'\n'+ag:'');
+  return t;
+}
+function refreshEmail(){const e=$('#em');if(e)e.value=emailText()}
+
+/* ---------- render ---------- */
+function render(){
+  const B=build();S=B;
+  const bx=$('#t3-brands');bx.innerHTML='';
+  B.brands.forEach(b=>{
+    const d=document.createElement('div');d.className='bm';
+    const sp=document.createElement('span');sp.textContent='Brand: '+b;
+    const sel=document.createElement('select');sel.setAttribute('aria-label','Casino for '+b);
+    ORDER.forEach(c=>{const o=document.createElement('option');o.value=c;o.textContent=c+' - '+CASINO[c];if(c===codeOf(b))o.selected=true;sel.appendChild(o)});
+    sel.onchange=()=>{bmap[b]=sel.value;try{localStorage.setItem('brandMap',JSON.stringify(bmap))}catch(e){}render()};
+    d.append(sp,sel);bx.appendChild(d);
+    if(!bmap[b]&&!/qora|vig|betany|empire/i.test(b)){const w=document.createElement('div');w.className='warn';w.textContent='Unknown brand, assumed E. Check the casino.';bx.appendChild(w)}
+  });
+  const out=$('#t3-out');
+  if(!B.total){out.classList.add('hide');return}
+  out.classList.remove('hide');
+  const rows=groups(),C=cells(rows);
+  const cnt=c=>S.recs.filter(r=>r.code===c).length,chip=(l,v)=>'<div class="chip"><small>'+l+'</small><b>'+v+'</b></div>';
+  let h='<section><h2>3. Rows for your tracking Excel</h2><div class="chips">'+chip('Rounds in report',B.total)+chip('Open sessions',B.recs.length)+chip('Empire (E)',cnt('E'))+chip('Qora (Q)',cnt('Q'))+chip('VIG (V)',cnt('V'))+chip('Duplicates removed',B.dup)+'</div>';
+  if(B.gone)h+='<p class="warn">'+B.gone+' session(s) removed by you. <button type="button" id="rs">Restore removed</button></p>';
+  if(B.hot)h+='<p class="warn">'+B.hot+' Hotlines round(s) ignored.</p>';
+  if(B.santa)h+='<p class="warn">'+B.santa+' Santa Gets Loaded R95 round(s) ignored.</p>';
+  if(B.total>B.open)h+='<p class="warn">'+(B.total-B.open)+' round(s) that are not Open were left out.</p>';
+  h+='<p class="sub" style="margin-bottom:10px">Fill in the Session IDs (and the missing part of the account for Qora and VIG). They are used in the Excel, the copy and the email.</p>';
+  h+='<div class="chart"><table class="bk"><tr>'+HEAD.map(x=>'<th>'+esc(x)+'</th>').join('')+'<th></th></tr>';
+  let ri=-1;
+  rows.forEach((r,i)=>{
+    h+='<tr>'+C[i].map((v,j)=>{
+      if(!r.noOpen&&(j===4||j===6)){const idx=S.recs.findIndex(x=>x.round===r.round&&x.code===r.code);return '<td><input data-i="'+idx+'" data-f="'+(j===4?'acct':'sid')+'" value="'+esc(v)+'" aria-label="'+(j===4?'Account number':'Session ID')+'"></td>'}
+      return '<td'+(j===1&&v?' class="b1"':'')+'>'+esc(v)+'</td>'}).join('')+'<td>'+(r.noOpen?'':'<button type="button" class="x" data-r="'+esc(r.round)+'" aria-label="Remove session '+esc(r.round)+'" title="Remove from the report">\u2715</button>')+'</td></tr>';
+  });
+  h+='</table></div><div class="row"><button class="go" id="cr">Copy rows for Excel</button><button id="dx">Download Excel</button><span id="cok" class="sub" style="margin:0"></span></div></section>';
+  h+='<section><h2>Email to the provider</h2><textarea id="em" style="min-height:420px"></textarea><div class="row"><button id="ce">Copy email</button><span id="eok" class="sub" style="margin:0"></span></div></section>';
+  out.innerHTML=h;refreshEmail();
+  out.querySelectorAll('input[data-i]').forEach(inp=>inp.oninput=()=>{const r=S.recs[+inp.dataset.i];if(r){r[inp.dataset.f]=inp.value;refreshEmail()}});
+  $('#cr').onclick=async()=>{const rs=groups(),ok=await copyRich(tableHTML(rs),cells(rs).map(r=>r.join('\t')).join('\n'));$('#cok').textContent=ok?'Copied. Paste it in your Excel.':'Could not copy. Use Download Excel instead.'};
+  out.querySelectorAll('.x').forEach(b=>b.onclick=()=>{removed.add(b.dataset.r);render()});
+  if($('#rs'))$('#rs').onclick=()=>{removed.clear();render()};
+  $('#dx').onclick=downloadXlsx;
+  $('#ce').onclick=async()=>{const t=$('#em');try{await navigator.clipboard.writeText(t.value)}catch(e){t.select();document.execCommand('copy')}$('#eok').textContent='Copied'};
+}
+
+})();
+
+(function(){
+const tabs=[...document.querySelectorAll('.tab')];
+const $h=id=>document.getElementById(id);
+const esc=x=>String(x==null?'':x).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const KEY='p3Log';let mem=[];
+const load=()=>{try{return JSON.parse(localStorage.getItem(KEY)||'[]')}catch(e){return mem}};
+const save=a=>{mem=a;try{localStorage.setItem(KEY,JSON.stringify(a))}catch(e){}};
+const TOOLS=[
+ {id:'t1',ic:'\uD83D\uDCCA',name:'Player Activity Review',d:'Review a player\u2019s wins and losses from Transreporter, provider reports or screenshots, and get a risk call with a reply for the team.'},
+ {id:'t2',ic:'\uD83C\uDFB0',name:'Casino Case Review',d:'Turn the customer form, the admin export and the Casino Team form into a verdict, a customer spreadsheet and a ready-to-send email.'},
+ {id:'t3',ic:'\uD83D\uDCCB',name:'Open Sessions Report',d:'Convert the Rounds Report into rows for your tracking Excel and the email to the provider.'}
+];
+const dk=ts=>{const d=new Date(ts);return d.getFullYear()+'-'+d.getMonth()+'-'+d.getDate()};
+function fmt(ts){const d=new Date(ts);let h=d.getHours();const ap=h>=12?'PM':'AM';h=h%12||12;return d.toLocaleDateString('en-US',{month:'short',day:'numeric'})+', '+h+':'+String(d.getMinutes()).padStart(2,'0')+' '+ap}
+function log(t,txt){const a=load();a.unshift({t,txt,ts:Date.now()});save(a.slice(0,60));renderHome()}
+function renderHome(){
+  const a=load(),today=a.filter(x=>dk(x.ts)===dk(Date.now()));
+  $h('home-date').textContent=new Date().toLocaleDateString('en-US',{weekday:'long',month:'long',day:'numeric',year:'numeric'})+'. Pick a tool to get started.';
+  const k=(l,v)=>'<div class="kpi"><small>'+l+'</small><strong>'+esc(v)+'</strong></div>';
+  $h('home-stats').innerHTML=k('Handled today',today.length)+k('Total in this browser',a.length)+k('Last activity',a.length?fmt(a[0].ts):'-');
+  $h('home-cards').innerHTML=TOOLS.map(t=>'<article class="card"><div class="ic" aria-hidden="true">'+t.ic+'</div><h3>'+t.name+'</h3><p>'+t.d+'</p><div class="cnt"><b>'+today.filter(x=>x.t===t.id).length+'</b>today</div><button type="button" class="go" data-open="'+t.id+'">Open</button></article>').join('');
+  $h('home-cards').querySelectorAll('[data-open]').forEach(b=>b.onclick=()=>show(b.dataset.open));
+  const nm={t1:'Player review',t2:'Casino case',t3:'Open sessions'};
+  $h('home-log').innerHTML=a.length?a.slice(0,12).map(x=>'<li><span class="tg">'+nm[x.t]+'</span><span class="tx">'+esc(x.txt)+'</span><span class="tm">'+fmt(x.ts)+'</span></li>').join(''):'<li class="empty">No activity yet. Your analyses and reports will show up here.</li>';
+}
+function show(id){
+  tabs.forEach(t=>{const on=t.dataset.t===id;t.setAttribute('aria-selected',on?'true':'false');t.tabIndex=on?0:-1;$h('tool-'+t.dataset.t).hidden=!on});
+  if(id==='home')renderHome();
+  window.scrollTo(0,0);
+}
+tabs.forEach((t,i)=>{t.onclick=()=>show(t.dataset.t);t.onkeydown=e=>{if(e.key==='ArrowRight'||e.key==='ArrowLeft'){const n=tabs[(i+(e.key==='ArrowRight'?1:tabs.length-1))%tabs.length];n.focus();show(n.dataset.t)}}});
+$h('home-clear').onclick=()=>{save([]);renderHome()};
+function watch(id,fn){const el=$h(id);if(!el)return;new MutationObserver(()=>{const v=el.querySelector('.verdict b');if(v)fn(el,v.textContent)}).observe(el,{childList:true})}
+watch('t1-out',(el,v)=>log('t1',($h('t1-cid').value.trim()||'Customer')+' \u00B7 '+v));
+watch('t2-out',(el,v)=>{const c=[...el.querySelectorAll('.chip')].find(x=>/^Account/.test(x.textContent));const ac=c?c.textContent.replace(/^Account/,'').trim():'';log('t2',(ac&&ac!=='-'?ac:'Case')+' \u00B7 '+v)});
+$h('tool-t3').addEventListener('click',e=>{
+  const b=e.target.closest('button');if(!b)return;
+  const m={cr:'Copied rows for Excel',dx:'Downloaded Excel',ce:'Copied provider email'}[b.id];if(!m)return;
+  const c=[...$h('tool-t3').querySelectorAll('.chip')].find(x=>/Open sessions/.test(x.textContent));
+  log('t3',m+(c?' \u00B7 '+c.querySelector('b').textContent+' open sessions':''));
+});
+show('home');
+})();
+
+</script>
+</body>
+</html>
