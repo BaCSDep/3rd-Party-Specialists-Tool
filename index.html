@@ -60,6 +60,7 @@ li.s0{border-color:var(--pos)}li.s1{border-color:var(--gold)}li.s2,li.s3{border-
 .t2 .chips{grid-template-columns:repeat(auto-fit,minmax(200px,1fr))}
 .t3 .chips{grid-template-columns:repeat(auto-fit,minmax(150px,1fr))}
 .chip{background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:8px 10px;font-size:13px;overflow-wrap:anywhere}
+.rcp{display:flex;align-items:center;gap:10px;background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:6px 10px;margin:6px 0;cursor:pointer}.rcp:hover{border-color:#d4a017}.rcp .rl{font-size:11px;color:var(--mute);min-width:30px;text-transform:uppercase}.rcp .rm{flex:1;overflow-wrap:anywhere;font-size:13px}.rcp button{padding:4px 12px;font-size:12px}
 .chip small{display:block;color:var(--mute)}.t3 .chip b{font-size:20px}
 table.t{width:100%;border-collapse:collapse;font-size:14px;min-width:560px}
 table.t th{color:var(--mute);text-align:left;padding:8px;border-bottom:1px solid var(--line)}
@@ -119,7 +120,7 @@ table.bk input{background:#fff;color:#000;border:1px solid #9aa;padding:3px 6px;
 <section><h2>Recent activity</h2><ul class="act" id="home-log"></ul>
 <div class="row"><button type="button" id="home-clear">Clear history</button><span class="sub" style="margin:0;font-size:13px">History stays in this browser only.</span></div></section>
 </div>
-<div class="panel t1" id="tool-t1" role="tabpanel" aria-labelledby="tab-t1" hidden><p class="sub">Upload the reports, add the context, and get a risk call in seconds. Everything runs in your browser; no file leaves your device.</p>
+<div class="panel t1" id="tool-t1" role="tabpanel" aria-labelledby="tab-t1" hidden><p class="sub">Upload the reports, add the context, and get a risk call in seconds. Everything runs in your browser; files are processed in your browser. If screenshot reading with Claude is allowed, the screenshots are sent to Claude to be read.</p>
 
 <section>
 <h2>1. Documents</h2>
@@ -276,7 +277,7 @@ function trRows(f){
   return [];
 }
 function parseProvider(text){
-  const L=text.split(/\r?\n/);const game=(L[0]||'').split(';')[0].replace(/^Game Sessions for\s*/,'').trim()||'Juego';
+  const L=text.split(/\r?\n/);const game=(L[0]||'').split(';')[0].replace(/^Game Sessions for\s*/,'').trim()||'Unknown game';
   const hi=L.findIndex(l=>l.startsWith('#;'));if(hi<0)return[];
   const H=L[hi].split(';');const out=[];
   for(let i=hi+1;i<L.length;i++){
@@ -354,14 +355,14 @@ async function analyze(){
     if(shotCache&&shotCache.key===key){if(!shotCache.confirmed)return{pending:true};shots=shotCache.rows}
   }
   const shotWin=shots.reduce((a,b)=>a+b.win,0),shotLoss=shots.reduce((a,b)=>a+b.loss,0),shotNet=shotWin-shotLoss;
-  const T={wag:0,pay:0,rounds:0,jp:0,neg:0,secs:0};
-  sessions.forEach(s=>{T.wag+=s.wag;T.pay+=s.pay;T.rounds+=s.rounds;T.jp+=s.jp;T.neg+=s.neg;if(s.end)T.secs+=(s.end-s.start)/1000});
+  const T={wag:0,pay:0,rounds:0,jp:0,neg:0,secs:0,rt:0};
+  sessions.forEach(s=>{T.wag+=s.wag;T.pay+=s.pay;T.rounds+=s.rounds;T.jp+=s.jp;T.neg+=s.neg;if(s.end&&s.end>s.start){T.secs+=(s.end-s.start)/1000;T.rt+=s.rounds}});
   const hasProv=sessions.length>0;
   let net=shots.length?shotNet:hasProv?T.pay-T.wag:mw-ml;
-  const avgBet=T.rounds?T.wag/T.rounds:0,rtp=T.wag?T.pay/T.wag*100:0,pace=T.rounds?T.secs/T.rounds:0;
+  const avgBet=T.rounds?T.wag/T.rounds:0,rtp=T.wag?T.pay/T.wag*100:0,pace=T.rt?T.secs/T.rt:0;
   const flags=[];let score=0;
   const add=(pts,txt)=>{score+=pts;flags.push({pts,txt})};
-  if(!hasProv&&!tr&&!mw&&!ml&&!shots.length){return{error:shotErr||'Upload at least one report or enter the manual totals.'}}
+  if(!hasProv&&!mw&&!ml&&!shots.length){return{error:shotErr||(tr?'Transreporter only shows the history. Add the provider report, a screenshot or the manual totals to measure the result being reviewed.':'Upload at least one report or enter the manual totals.')}}
   if(shots.length)add(0,'Screenshot: '+shots.length+' game row(s), total win '+money(shotWin)+', total loss '+money(shotLoss)+', net '+money(shotNet)+'. Verify the extracted values against the image.');
   if(shotErr&&(hasProv||tr||mw||ml))add(0,shotErr);
   if(hasProv){
@@ -381,25 +382,30 @@ async function analyze(){
   }else add(0,'No provider report: the analysis uses the manual totals only.');
   let hist=null,fund=0;
   if(tr){
-    const d=Object.entries(tr.days).sort();const vals=d.map(x=>x[1]);
+    const cut=hasProv?sessions[0].start.getFullYear()+'-'+p2(sessions[0].start.getMonth()+1)+'-'+p2(sessions[0].start.getDate()):null;
+    const d=Object.entries(tr.days).filter(x=>!cut||x[0]<cut).sort();const vals=d.map(x=>x[1]);
     const maxW=Math.max(0,...vals),maxL=Math.min(0,...vals),tot=vals.reduce((a,b)=>a+b,0);
     const dep=tr.dep.reduce((a,b)=>a+b.a,0),pay=tr.pay.reduce((a,b)=>a+b.a,0);
     hist={d,maxW,maxL,tot,dep,pay,nd:tr.dep.length,avgDep:tr.dep.length?dep/tr.dep.length:0};
     if(net>0){
       if(maxW>0&&net>3*maxW)add(2,'Today\u2019s win ('+money(net)+') is more than 3x the biggest previous winning day ('+money(maxW)+').');
       else if(maxW>0&&net>maxW)add(1,'Today\u2019s win exceeds the biggest previous winning day ('+money(maxW)+').');
-      else add(0,'Today\u2019s win is within his history (biggest previous winning day: '+money(maxW)+').');
+      else if(maxW>0)add(0,'Today\u2019s win is within the player\u2019s history (biggest previous winning day: '+money(maxW)+').');
+      else add(0,'There is no previous winning day in the history to compare with.');
     }
     if(hasProv){
       const t0=new Date(sessions[0].start.getTime()-26*3600e3);
-      const rec=tr.dep.filter(x=>new Date(x.t.replace(' ','T'))>=t0);
+      const when=x=>new Date(x.t.replace(' ','T'));
+      const rec=tr.dep.filter(x=>when(x)>=t0),old=tr.dep.filter(x=>when(x)<t0);
       fund=rec.reduce((a,b)=>a+b.a,0);
-      if(rec.length&&hist.avgDep&&fund>3*hist.avgDep*Math.max(rec.length,1)&&rec.length>3)add(1,'Recent deposits ('+rec.length+' totaling '+money(fund)+') are above his normal pattern.');
-      else add(0,'Recent deposits: '+rec.length+' totaling '+money(fund)+', in line with his average of '+money(hist.avgDep)+'.');
+      const base=old.length?old.reduce((a,b)=>a+b.a,0)/old.length:hist.avgDep;
+      if(rec.length>3&&base&&fund>3*base*rec.length)add(1,'Recent deposits ('+rec.length+' totaling '+money(fund)+') are well above the player\u2019s usual deposit of '+money(base)+'.');
+      else add(0,'Recent deposits: '+rec.length+' totaling '+money(fund)+', in line with the usual deposit of '+money(base)+'.');
     }
-    add(0,'History: deposits '+money(dep)+', withdrawals '+money(pay)+', casino result '+money(tot)+' over '+d.length+' active days.');
+    add(0,'History'+(cut?' before the session date':'')+': deposits '+money(dep)+', withdrawals '+money(pay)+', casino result '+money(tot)+' over '+d.length+' active days.');
   }
-  if(/bonus|promo|chargeback|vpn|multiple|duplic|fraud|abuse|bot|shared|compart/i.test(notes))add(1,'Your summary mentions a possible risk factor. Verify manually.');
+  const kw=(()=>{const re=/\b(bonus(?:es)?|bono\w*|promo\w*|chargebacks?|vpn|multi-?accounts?|multiple (?:accounts?|devices?|ips?|logins?)|duplic\w*|fraud\w*|abus\w*|bots?|shared|compart\w*)\b/gi;let m;const o=[];while((m=re.exec(notes))){const b=notes.slice(Math.max(0,m.index-16),m.index);if(/\b(no|not|without|sin|ningun[oa]?)\s+(\w+\s+)?$/i.test(b))continue;o.push(m[1].toLowerCase())}return[...new Set(o)]})();
+  if(kw.length)add(1,'Your summary mentions: '+kw.join(', ')+'. Verify manually.');
   const lvl=score>=4?'high':score>=2?'mid':'low';
   const lab={low:'Low risk',mid:'Medium risk',high:'High risk'}[lvl];
   const sorted=flags.slice().sort((a,b)=>b.pts-a.pts);
@@ -409,7 +415,7 @@ async function analyze(){
   if(hasProv)msg+=' Wagered '+money(T.wag)+', paid out '+money(T.pay)+' ('+rtp.toFixed(1)+'% RTP) over '+T.rounds.toLocaleString()+' rounds, with an average bet of '+money(avgBet)+'.';
   msg+='\n';
   if(hist)msg+='- History: casino result of '+money(hist.tot)+', deposits averaging '+money(hist.avgDep)+', and a previous best day of '+money(hist.maxW)+'.\n';
-  if(hasProv&&T.jp===0)msg+='- No jackpot wins or negative bets were found.\n';
+  if(hasProv)msg+='- The provider data shows '+(T.neg>0?'negative bets of '+money(T.neg):'no negative bets')+' and '+(T.jp>0?'jackpot prizes of '+money(T.jp):'no jackpot wins')+'.\n';
   msg+='\n';
   msg+=lvl==='low'?'Based on the amount won and everything we reviewed, the activity looks normal and we found nothing suspicious.':
     'We found the following points to review: '+concern.join(' ')+' We recommend a closer review of this account.';
@@ -483,7 +489,7 @@ $('#t1-run').onclick=async()=>{
     if(R.hist)h+='<label style="margin-top:14px">Customer daily casino result (last 60 days plus today)</label><div class="chart">'+dayChart(R.hist.d,R.hasProv?R.net:null)+'</div>';
     h+='</section>';
   }
-  h+='<section><h2>Ready-to-send reply</h2><textarea id="msg" style="min-height:230px"></textarea><div style="margin-top:10px"><button id="cp">Copiar mensaje</button> <span id="cpok" class="sub" style="margin:0 0 0 8px"></span></div></section>';
+  h+='<section><h2>Ready-to-send reply</h2><textarea id="msg" style="min-height:230px"></textarea><div style="margin-top:10px"><button id="cp">Copy message</button> <span id="cpok" class="sub" style="margin:0 0 0 8px"></span></div></section>';
   out.innerHTML=h;
   $('#msg').value=R.msg;
   $('#cp').onclick=async()=>{const t=$('#msg');try{await navigator.clipboard.writeText(t.value)}catch(e){t.select();document.execCommand('copy')}$('#cpok').textContent='Copied'};
@@ -655,7 +661,9 @@ async function analyze(){
   if(rid&&!disp&&paid==null)auto='info';
   else if(gap!=null)auto=Math.abs(gap)>0.009?'error':'ok';
   else if(!set.length&&!bt)auto='info';
-  else auto=hits.some(r=>r.win===0)?'error':'ok';
+  else if(bt&&!bt.pick)auto=outc==null?'info':inSet(outc)?(paid===0?'error':'info'):(paid>0?'info':'ok');
+  else if(hits.some(r=>r.win===0))auto='error';
+  else auto=(hits.some(r=>r.win>0)&&bet==null)?'info':'ok';
   const D=TM.decision,verdict=D==='deny'?'ok':D==='credit'?'credit':D==='escalate'?'escalate':D==='info'?'info':auto;
   const flags=[];const add=(s,t)=>flags.push({s,t});
   if(formTxt.trim()&&!F.found&&!F.rid)add(2,'Could not recognize any customer form fields. Paste the form with its field names, for example "Bet Amount: $20".');
@@ -692,7 +700,7 @@ async function analyze(){
   if(!bt&&/red|black|odd|even|dozen|column|split|corner|street|high|low/i.test(F.desc+' '+notes))add(1,'The description may mention a bet other than a single number. Pick the bet type in the team form so the tool can check it.');
   if(disp&&disp.t){
     const after=rows.filter(r=>r.t&&r.t>disp.t).length;
-    if(after&&/not|no/i.test(F.stopped))add(0,'The player kept playing: '+after+' more round(s) after the disputed one.');
+    if(after&&/\b(no|not|nope|didn'?t)\b/i.test(F.stopped))add(0,'The player kept playing: '+after+' more round(s) after the disputed one.');
     const tm=/(\d{1,2})\/(\d{1,2})\/(\d{2,4})\D+(\d{1,2}):(\d{2})\s*(am|pm)?/i.exec(F.when);
     if(tm){
       const y=tm[3].length===2?2000+ +tm[3]:+tm[3];let hs=[+tm[4]];
@@ -702,6 +710,8 @@ async function analyze(){
       else add(1,'Reported time ('+F.when+') does not line up with round '+rid+' ('+disp.ds+'). Check the time and timezone.');
     }
   }
+  if(!D&&auto==='info'&&gap==null&&bt&&!bt.pick&&bet==null)add(1,'The bet amount is missing, so the payout of this '+TM.btype.toLowerCase()+' bet could not be checked. Enter the verified bet in the team form.');
+  else if(!D&&auto==='info'&&gap==null&&hits.some(r=>r.win>0)&&bet==null)add(1,'The bet amount is missing, so the payouts of the winning rounds could not be checked. Enter the verified bet in the team form.');
   if(rows.some(r=>r.ocr))add(1,'Some rows were read with OCR. Compare the table below with the screenshot.');
   flags.sort((a,b)=>b.s-a.s);
   const r={F,TM,rows,pn,set,inSet,rid,bt,bet,outc,paid,exp,gap,disp,hits,verdict,auto,flags,notes};
@@ -770,12 +780,12 @@ $('#t2-run').onclick=async()=>{
   const V={ok:['v-low','No system error found','The recorded rounds match the results and payouts. A reply to the customer is ready below.'],
     credit:['v-mid','Credit the customer','The Casino Team decided to credit the customer. Check the amount before sending the reply.'],
     escalate:['v-high','Escalate','The Casino Team decided to escalate. A holding reply is ready below.'],
-    error:['v-high','Possible payout error','The data shows a difference between the expected and the recorded payout. Review before replying.'],
+    error:['v-high','Possible payout error','The data shows a difference between the expected and the recorded payout. Review before replying. The email assumes it will be escalated to Casino Operations.'],
     info:['v-mid','More information needed','The data is not enough to reach a conclusion yet.']}[R.verdict];
   const F=R.F,TM=R.TM,chip=(l,v)=>'<div class="chip"><small>'+l+'</small>'+esc(v||'-')+'</div>';
   const sel=R.bt?R.TM.btype+(R.bt.pick&&R.pn.length?' on '+R.pn.join(', '):''):R.pn.join(', ');
   let h='<section><h2>4. Resolution</h2><div class="verdict '+V[0]+'"><div><b>'+V[1]+'</b><p>'+V[2]+'</p></div></div>';
-  h+='<div class="chips">'+chip('Account',F.acct)+chip('Casino / game',[F.casino,F.game].filter(Boolean).join(' / '))+chip('Reported time',F.when)+chip('Device',F.device)+chip('Round ID',R.rid)+chip('Customer bet / missing',(F.bet?money(F.bet):'-')+' / '+(F.missing?money(F.missing):'-'))+chip('Selection',sel)+chip('Verified bet',R.bet?money(R.bet):'')+chip('Expected / paid',(R.exp!=null?money(R.exp):'-')+' / '+(R.paid!=null?money(R.paid):'-'))+chip('Decision',TM.decision?DEC[TM.decision]:'Tool decides')+'</div>';
+  h+='<div class="chips">'+chip('Account',F.acct)+chip('Casino / game',[F.casino,F.game].filter(Boolean).join(' / '))+chip('Reported time',F.when)+chip('Device',F.device)+chip('Round ID',R.rid)+chip('Customer bet / missing',(F.bet?money(F.bet):'-')+' / '+(F.missing?money(F.missing):'-'))+chip('Selection',sel)+chip('Verified bet',R.bet?money(R.bet):'')+chip('Expected / paid',(R.exp!=null?money(R.exp):'-')+' / '+(R.paid!=null?money(R.paid):'-'))+chip('Decision',TM.decision?DEC[TM.decision]:'Tool decides')+(TM.gtype?chip('Game type',TM.gtype):'')+(TM.vendor?chip('Game provider',TM.vendor):'')+(TM.by?chip('Reviewed by',TM.by):'')+'</div>';
   h+='<h2>Findings</h2><ul class="fl">'+R.flags.map(f=>'<li class="s'+f.s+'">'+esc(f.t)+'</li>').join('')+'</ul>';
   if(TM.internal)h+='<p class="sub" style="margin-top:12px"><b>Internal notes:</b> '+esc(TM.internal)+'</p>';
   h+='</section>';
@@ -939,7 +949,7 @@ function emailText(){
   else if(days.length>1)when=' from '+days.join(', ');
   let t='Hi team,\n\nWe hope this email finds you well.\n\nWe have identified several game sessions'+when+' that remain open and would appreciate your assistance in reviewing and closing them.\n\nPlease find the relevant session details below:\n\n';
   ORDER.forEach(c=>list.filter(r=>r.code===c).forEach(r=>{
-    t+='Account Number: '+r.acct+'\nRound ID: '+r.round+'\nDate & Time: '+r.dt+'\nGame: '+r.game+'\nSession ID: '+r.sid+'\n\n'}));
+    t+='Account Number: '+r.acct+'\nRound ID: '+r.round+'\nDate & Time: '+r.dt+'\nGame: '+String(r.game||'').replace(/\s*\(html5\)\s*$/i,'')+'\nSession ID: '+r.sid+'\n\n'}));
   t+='Thank you in advance for your help.'+(ag?'\n'+ag:'');
   return t;
 }
@@ -977,14 +987,17 @@ function render(){
       return '<td'+(j===1&&v?' class="b1"':'')+'>'+esc(v)+'</td>'}).join('')+'<td>'+(r.noOpen?'':'<button type="button" class="x" data-r="'+esc(r.round)+'" aria-label="Remove session '+esc(r.round)+'" title="Remove from the report">\u2715</button>')+'</td></tr>';
   });
   h+='</table></div><div class="row"><button class="go" id="cr">Copy rows for Excel</button><button id="dx">Download Excel</button><span id="cok" class="sub" style="margin:0"></span></div></section>';
-  h+='<section><h2>Email to the provider</h2><textarea id="em" style="min-height:420px"></textarea><div class="row"><button id="ce">Copy email</button><span id="eok" class="sub" style="margin:0"></span></div></section>';
+  h+='<section><h2>Email to the provider</h2><div class="rcpts"><div class="rcp" data-m="support@gamesupport.io"><span class="rl">To</span><span class="rm">support@gamesupport.io</span><button type="button">Copy</button></div><div class="rcp" data-m="aa@qora-games.com"><span class="rl">CC</span><span class="rm">aa@qora-games.com</span><button type="button">Copy</button></div><div class="rcp" data-m="ps@qora-games.com"><span class="rl">CC</span><span class="rm">ps@qora-games.com</span><button type="button">Copy</button></div><div class="rcp" data-m="kevin.gomez@betanything.eu"><span class="rl">CC</span><span class="rm">kevin.gomez@betanything.eu</span><button type="button">Copy</button></div><div class="rcp" data-m="nicky@betanything.eu"><span class="rl">CC</span><span class="rm">nicky@betanything.eu</span><button type="button">Copy</button></div><div class="rcp" data-m="aa@qora-games.com; ps@qora-games.com; kevin.gomez@betanything.eu; nicky@betanything.eu"><span class="rl">CC</span><span class="rm">All CC addresses together</span><button type="button">Copy all</button></div></div><textarea id="em" style="min-height:420px"></textarea><div class="row"><button id="ce">Copy email</button><span id="eok" class="sub" style="margin:0"></span></div></section>';
   out.innerHTML=h;refreshEmail();
   out.querySelectorAll('input[data-i]').forEach(inp=>inp.oninput=()=>{const r=S.recs[+inp.dataset.i];if(r){r[inp.dataset.f]=inp.value;refreshEmail()}});
-  $('#cr').onclick=async()=>{const rs=groups(),ok=await copyRich(tableHTML(rs),cells(rs).map(r=>r.join('\t')).join('\n'));$('#cok').textContent=ok?'Copied. Paste it in your Excel.':'Could not copy. Use Download Excel instead.'};
+  $('#cr').onclick=async()=>{const rs=groups(),ok=await copyRich(tableHTML(rs),cells(rs).map(r=>r.join('\t')).join('\n'));$('#cok').textContent=ok?'Copied. Paste it in your Excel.':'Could not copy. Use Download Excel instead.';if(ok&&miss())$('#cok').textContent+=' '+miss()+' row(s) still miss the Session ID or part of the account.'};
   out.querySelectorAll('.x').forEach(b=>b.onclick=()=>{removed.add(b.dataset.r);render()});
   if($('#rs'))$('#rs').onclick=()=>{removed.clear();render()};
-  $('#dx').onclick=downloadXlsx;
-  $('#ce').onclick=async()=>{const t=$('#em');try{await navigator.clipboard.writeText(t.value)}catch(e){t.select();document.execCommand('copy')}$('#eok').textContent='Copied'};
+  const miss=()=>S.recs.filter(r=>!String(r.sid||'').trim()||/_{2,}/.test(r.acct||'')).length;
+  const warnMiss=()=>{const m=miss();$('#cok').textContent=m?m+' row(s) still miss the Session ID or part of the account.':''};
+  $('#dx').onclick=async()=>{await downloadXlsx();warnMiss()};
+  $('.rcpts').querySelectorAll('.rcp').forEach(r=>{r.onclick=async()=>{const t=r.dataset.m,b=r.querySelector('button');let ok=true;try{await navigator.clipboard.writeText(t)}catch(e){const ta=document.createElement('textarea');ta.value=t;document.body.appendChild(ta);ta.select();try{ok=document.execCommand('copy')}catch(_){ok=false}ta.remove()}const o=b.dataset.o||b.textContent;b.dataset.o=o;b.textContent=ok?'Copied':'Not copied';setTimeout(()=>{b.textContent=o},1500)}});
+  $('#ce').onclick=async()=>{const t=$('#em');try{await navigator.clipboard.writeText(t.value)}catch(e){t.select();document.execCommand('copy')}$('#eok').textContent='Copied'+(miss()?'. '+miss()+' row(s) still miss the Session ID or part of the account.':'')};
 }
 
 })();
